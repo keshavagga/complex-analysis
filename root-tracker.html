@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polynomial Root Tracker</title>
+<meta name="claude:search" content="An interactive complex-analysis tool: drag the parameter t in one plane and watch the roots of a polynomial family (z^n − n z + t, z^n − t, or (z − t)^n) move continuously in a second plane, drawn over a live phase portrait. Closing a loop reports the permutation of the roots (the monodromy) and which branch points the loop encircled. A naive sort-by-real-part tracker can be switched on to show how label swapping goes wrong.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an exact instrument for a complex-analysis class
+   IDEA an engineering datasheet plate with two paired figures, input plane and output plane
+   PICTURE the t-plane you drag in and the z-plane where coloured roots trail across a phase portrait
+   COLOUR white ground, black ink, cobalt title strip, pale cobalt zones; roots in metro-line colours
+   TYPE Space Grotesk 600 for titles, Inter for text and numbers
+   LAYOUT laptop: two square planes then a readout column; 720px: planes side by side, readout below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf8);--muted:light-dark(#4a5170,#a3acd0);--strip:light-dark(#1240e0,#1838c8);--zone:light-dark(#eef2ff,#121a35);--line:light-dark(#c9d3f5,#2b3766);--grid:light-dark(#dde4fb,#1c2650)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.strip{background:var(--strip);color:#fff;padding-block:18px 16px}
+.strip h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}
+.strip p{margin:6px 0 0;max-width:70ch;color:#dfe6ff}
+</style>
+<header class="strip band">
+  <h1 id="ttl">Roots of z<sup>n</sup> − nz + t</h1>
+  <p>Press and drag in the t-plane. The roots follow continuously. Release near your starting ring to close the loop and read off the permutation it produced.</p>
+</header>
+
+<style>
+.wrap{display:grid;gap:20px;padding-block:20px 8px;max-width:1400px;margin:0 auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 300px;align-items:start}
+.pl{margin:0}
+.pl figcaption{font-weight:600;font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.pl figcaption span{color:var(--muted);font-weight:400}
+.sq{position:relative;aspect-ratio:1;width:100%;border:1px solid var(--line);background:var(--zone)}
+.sq canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#tc{cursor:crosshair}
+#tc:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(16em,1fr))}}
+@media(max-width:600px){.wrap{grid-template-columns:minmax(0,1fr)}.sq{max-width:min(100%,46svh);margin:0 auto}}
+</style>
+<main class="band">
+<div class="wrap">
+  <figure class="pl">
+    <figcaption>Parameter plane (t) <span id="tval">t = 0</span></figcaption>
+    <div class="sq"><canvas id="tc" tabindex="0" aria-label="Parameter plane. Drag to move t; arrow keys nudge t."></canvas></div>
+  </figure>
+  <figure class="pl">
+    <figcaption>Root plane (z) <span id="nroots"></span></figcaption>
+    <div class="sq"><canvas id="zc" aria-label="Root plane showing the roots of the polynomial"></canvas></div>
+  </figure>
+
+<style>
+.side{display:grid;gap:14px;font-size:15px}
+.box{background:var(--zone);border:1px solid var(--line);padding:14px}
+.box h2{font-size:17px;margin-bottom:8px}
+.box h2+.seg{margin-bottom:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:600 16px Inter,system-ui,sans-serif;min-width:44px;min-height:44px;padding:0 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--strip);border-color:var(--strip);color:#fff}
+.seg button:focus-visible,.btn:focus-visible,.chk input:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+.btn{padding:0 14px;margin-top:10px}
+.chk{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--strip);flex:none}
+.roots{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-variant-numeric:tabular-nums}
+.roots li{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.sw{width:14px;height:14px;border-radius:50%;flex:none}
+#loop b{font-family:"Space Grotesk",Inter,sans-serif;font-size:22px}
+#loop p{margin:4px 0}
+.warn{color:#c2261c}
+@media(prefers-color-scheme:dark){.warn{color:#ff8a7a}}
+:root[data-theme=dark] .warn{color:#ff8a7a}
+:root[data-theme=light] .warn{color:#c2261c}
+</style>
+  <aside class="side">
+    <div class="box">
+      <h2>Family</h2>
+      <div class="seg" id="fseg" role="group" aria-label="Polynomial family">
+        <button type="button" data-f="A" aria-pressed="true">z<sup>n</sup> − nz + t</button>
+        <button type="button" data-f="B" aria-pressed="false">z<sup>n</sup> − t</button>
+        <button type="button" data-f="C" aria-pressed="false">(z − t)<sup>n</sup></button>
+      </div>
+      <h2>Degree n</h2>
+      <div class="seg" id="nseg" role="group" aria-label="Degree"></div>
+      <label class="chk"><input type="checkbox" id="phase" checked> Phase portrait of p<sub>t</sub> behind the roots</label>
+      <label class="chk"><input type="checkbox" id="naive"> Naive tracking (sort roots by real part)</label>
+      <button class="btn" id="reset" type="button">Reset t</button>
+    </div>
+    <div class="box">
+      <h2>Roots</h2>
+      <ul class="roots" id="rlist"></ul>
+    </div>
+    <div class="box" id="loop" aria-live="polite"></div>
+  </aside>
+</div>
+</main>
+
+<style>
+.notes{padding-block:8px 36px;max-width:1400px;margin:0 auto}
+.notes h2{font-size:22px;margin:12px 0 8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px 28px}
+.cols p{margin:0;max-width:70ch}
+</style>
+<section class="band notes">
+  <h2>What to look for</h2>
+  <div class="cols" id="notes"></div>
+</section>
+
+<span id="probe" style="position:absolute;width:0;height:0;overflow:hidden"><i class="pi" style="color:var(--ink)"></i><i class="pm" style="color:var(--muted)"></i><i class="pg" style="color:var(--grid)"></i><i class="pz" style="color:var(--zone)"></i><i class="ps" style="color:var(--strip)"></i></span>
+
+<script>
+{
+const COLORS=['#e6261f','#0a5cff','#ffb400','#00a05a','#d6197a','#00a3b4','#7a5520'];
+const FAM={
+  A:{title:'Roots of z<sup>n</sup> − nz + t',t0:[0,0],
+     notes:[
+     '<strong>Branch points.</strong> Two roots collide exactly when t = (n−1)ζ with ζ<sup>n−1</sup> = 1. These are the crosses b<sub>1</sub>, …, b<sub>n−1</sub>; for n = 3 they are t = ±2.',
+     '<strong>Small loop around one b<sub>k</sub>.</strong> Near it the colliding pair behaves like ±√(t − b<sub>k</sub>), so going around once swaps them: a transposition.',
+     '<strong>Big loop around all of them.</strong> For large t the roots behave like (−t)<sup>1/n</sup>, so they rotate cyclically: an n-cycle. Transpositions like these generate the whole symmetric group S<sub>n</sub>, which is not solvable for n ≥ 5.',
+     '<strong>Naive tracking.</strong> Re-solve from scratch and label the roots by sorting on real part. The labels jump whenever two real parts cross, and the reported "permutation" stops meaning anything.']},
+  B:{title:'Roots of z<sup>n</sup> − t',t0:[1,0],
+     notes:[
+     '<strong>One branch point.</strong> The roots are the n values of t<sup>1/n</sup>. They are distinct except at t = 0, where all n of them meet at z = 0 at once. This is total ramification, not a simple collision of two roots.',
+     '<strong>Loop around 0.</strong> Each root turns through 2π/n and lands on its neighbour: an n-cycle. Winding w times gives its w-th power. The monodromy group is cyclic, ℤ/n, much smaller than S<sub>n</sub>.',
+     '<strong>Why it is cyclic.</strong> The roots are ζ<sup>k</sup>·t<sup>1/n</sup>, so knowing one root and the roots of unity gives them all. Over ℂ(t) this is a Kummer extension with cyclic Galois group, exactly what solvability by radicals requires.',
+     '<strong>Riemann–Hurwitz.</strong> The curve z<sup>n</sup> = t is just the z-line, genus 0. The map z ↦ t is ramified to order n at 0 and at ∞: 2·0 − 2 = n(−2) + 2(n − 1). In the phase portrait the colours circle n times around the picture.']},
+  C:{title:'Roots of (z − t)<sup>n</sup>',t0:[0,0],
+     notes:[
+     '<strong>One root, n times over.</strong> For every t the only root is z = t, with multiplicity n. The tracker shows a single marker that copies your cursor exactly. The root plane is the t-plane, slid along.',
+     '<strong>Every t is a collision, and nothing branches.</strong> The discriminant is identically 0, so there are no isolated branch points and no monodromy: every loop gives the identity. The phase portrait shows colours wrapping n times around the single root, the mark of a zero of order n.',
+     '<strong>What it is algebraically.</strong> The curve (z − t)<sup>n</sup> = 0 is the line z = t counted n times, a non-reduced scheme. Its reduced version z − t has degree 1. Monodromy sees only the reduced curve.',
+     '<strong>Try a perturbation in your head.</strong> (z − t)<sup>n</sup> = ε has roots t + ε<sup>1/n</sup>ζ<sup>k</sup>: the roots of z<sup>n</sup> − ε translated rigidly by t. They separate, but a loop in t still returns each one home. The branching lives in ε, not in t.']}
+};
+const $=id=>document.getElementById(id);
+const tc=$('tc'),zc=$('zc'),tx=tc.getContext('2d'),zx=zc.getContext('2d');
+let fam='A',n=3,tr=0,ti=0,R=[],I=[],trails=[],tTrail=[],loopPath=[],drag=false,start=null,lastLoop=null,tR=3.2,zR=2.6,pending=false;
+
+function ranges(){
+  if(fam==='A'){tR=Math.max(3,1.6*(n-1));zR=n===2?3.4:2.6;}
+  else if(fam==='B'){tR=2;zR=1.9;}
+  else{tR=2;zR=3;}}
+function branch(){
+  if(fam==='B')return[[0,0]];
+  if(fam==='C')return[];
+  const b=[];for(let k=0;k<n-1;k++){const a=2*Math.PI*k/(n-1);b.push([(n-1)*Math.cos(a),(n-1)*Math.sin(a)]);}return b;}
+// p(z) and p'(z) for the current family
+function pev(x,y,ar,ai){let bx=x,by=y;if(fam==='C'){bx=x-ar;by=y-ai;}
+  let qr=1,qi=0;for(let k=0;k<n-1;k++){const r=qr*bx-qi*by;qi=qr*by+qi*bx;qr=r;}
+  const pr=qr*bx-qi*by,pim=qr*by+qi*bx;
+  if(fam==='A')return[pr-n*x+ar,pim-n*y+ai,n*qr-n,n*qi];
+  if(fam==='B')return[pr-ar,pim-ai,n*qr,n*qi];
+  return[pr,pim,n*qr,n*qi];}
+// all roots from scratch (Durand-Kerner)
+function freshRoots(ar,ai){
+  if(fam==='C')return[Array(n).fill(ar),Array(n).fill(ai)];
+  const xr=[],xi=[];let gr=1,gi=0;
+  for(let k=0;k<n;k++){xr.push(gr);xi.push(gi);const r=gr*0.4-gi*0.9;gi=gr*0.9+gi*0.4;gr=r;}
+  for(let it=0;it<800;it++){let mx=0;
+    for(let i=0;i<n;i++){const[pr,pi]=pev(xr[i],xi[i],ar,ai);let dr=1,di=0;
+      for(let j=0;j<n;j++){if(j===i)continue;const ur=xr[i]-xr[j],ui=xi[i]-xi[j];const r=dr*ur-di*ui;di=dr*ui+di*ur;dr=r;}
+      const den=dr*dr+di*di;if(den===0)continue;const sr=(pr*dr+pi*di)/den,si=(pi*dr-pr*di)/den;
+      xr[i]-=sr;xi[i]-=si;mx=Math.max(mx,Math.abs(sr)+Math.abs(si));}
+    if(mx<1e-14)break;}
+  return[xr,xi];}
+// Newton from each root's previous position: keeps every label attached to its own root
+function newton(ar,ai){for(let i=0;i<n;i++){let x=R[i],y=I[i];
+  for(let k=0;k<10;k++){const[pr,pi,dr,di]=pev(x,y,ar,ai);const den=dr*dr+di*di;if(den<1e-300)break;
+    const sr=(pr*dr+pi*di)/den,si=(pi*dr-pr*di)/den;x-=sr;y-=si;if(Math.abs(sr)+Math.abs(si)<1e-14)break;}
+  R[i]=x;I[i]=y;}}
+function minSep(){let m=Infinity;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)m=Math.min(m,Math.hypot(R[i]-R[j],I[i]-I[j]));return m;}
+// step in t small enough that no root moves more than ~15% of its distance to the nearest other root
+function safeStep(){let h=0.02*tR;
+  for(let i=0;i<n;i++){let sep=Infinity;for(let j=0;j<n;j++)if(j!==i)sep=Math.min(sep,Math.hypot(R[i]-R[j],I[i]-I[j]));
+    const[,,dr,di]=pev(R[i],I[i],tr,ti);h=Math.min(h,0.15*sep*Math.hypot(dr,di));}
+  return Math.max(h,1e-10);}
+function pushTrails(){const eps=zR*0.003;
+  for(let i=0;i<n;i++){const tl=trails[i],L=tl[tl.length-1];
+    if(!L||Math.hypot(L[0]-R[i],L[1]-I[i])>eps){tl.push([R[i],I[i]]);if(tl.length>6000)tl.shift();}}}
+function moveT(ar,ai){
+  if(fam==='C'){tr=ar;ti=ai;R=Array(n).fill(ar);I=Array(n).fill(ai);pushTrails();return;}
+  if($('naive').checked){tr=ar;ti=ai;const[a,b]=freshRoots(tr,ti);
+    const idx=[...a.keys()].sort((p,q)=>a[p]-a[q]||b[p]-b[q]);R=idx.map(k=>a[k]);I=idx.map(k=>b[k]);pushTrails();return;}
+  let guard=0;
+  while(guard++<300000){const dx=ar-tr,dy=ai-ti,d=Math.hypot(dx,dy);if(d<1e-13)break;
+    if(minSep()<1e-6*zR){// sitting on a branch point: no canonical labels here, so re-solve just off it
+      const s=Math.min(1,1e-4*tR/d),nr=tr+s*dx,ni=ti+s*dy;[R,I]=freshRoots(nr,ni);tr=nr;ti=ni;pushTrails();continue;}
+    const s=Math.min(1,safeStep()/d),nr=tr+s*dx,ni=ti+s*dy;newton(nr,ni);tr=nr;ti=ni;pushTrails();}
+  if(tr!==ar||ti!==ai){newton(ar,ai);tr=ar;ti=ai;}}
+
+function setN(k){n=k;ranges();[tr,ti]=FAM[fam].t0;[R,I]=freshRoots(tr,ti);
+  trails=Array.from({length:n},()=>[]);tTrail=[];loopPath=[];lastLoop=null;start=null;pushTrails();
+  for(const b of $('nseg').children)b.setAttribute('aria-pressed',String(+b.dataset.n===n));req();}
+function setFam(f){fam=f;$('ttl').innerHTML=FAM[f].title;$('notes').innerHTML=FAM[f].notes.map(p=>`<p>${p}</p>`).join('');
+  for(const b of $('fseg').children)b.setAttribute('aria-pressed',String(b.dataset.f===f));
+  $('naive').disabled=f==='C';setN(n);}
+
+function evtT(e){const r=tc.getBoundingClientRect();const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  return[(2*x-1)*tR,(1-2*y)*tR];}
+const nearStart=()=>start&&Math.hypot(tr-start.t[0],ti-start.t[1])<0.06*tR;
+tc.addEventListener('pointerdown',e=>{tc.setPointerCapture(e.pointerId);drag=true;const[a,b]=evtT(e);moveT(a,b);
+  trails=Array.from({length:n},()=>[]);pushTrails();start={t:[tr,ti],R:R.slice(),I:I.slice()};
+  loopPath=[[tr,ti]];tTrail=[[tr,ti]];lastLoop=null;req();});
+tc.addEventListener('pointermove',e=>{if(!drag)return;const[a,b]=evtT(e);moveT(a,b);loopPath.push([tr,ti]);tTrail.push([tr,ti]);req();});
+function finish(){if(!drag)return;drag=false;
+  if(nearStart()&&loopPath.length>4){moveT(start.t[0],start.t[1]);loopPath.push([tr,ti]);tTrail.push([tr,ti]);lastLoop=analyse();}
+  else lastLoop={open:true};req();}
+tc.addEventListener('pointerup',finish);tc.addEventListener('pointercancel',finish);
+tc.addEventListener('keydown',e=>{const s=(e.shiftKey?0.1:0.02)*tR;let a=tr,b=ti;
+  if(e.key==='ArrowLeft')a-=s;else if(e.key==='ArrowRight')a+=s;else if(e.key==='ArrowUp')b+=s;else if(e.key==='ArrowDown')b-=s;else return;
+  e.preventDefault();moveT(Math.max(-tR,Math.min(tR,a)),Math.max(-tR,Math.min(tR,b)));tTrail.push([tr,ti]);req();});
+
+function winding(px,py){let w=0;for(let k=1;k<loopPath.length;k++){const[x0,y0]=loopPath[k-1],[x1,y1]=loopPath[k];
+  const ax=x0-px,ay=y0-py,bx=x1-px,by=y1-py;w+=Math.atan2(ax*by-ay*bx,ax*bx+ay*by);}return Math.round(w/(2*Math.PI));}
+function analyse(){if(fam==='C')return{degenerate:true};
+  const p=[];for(let i=0;i<n;i++){let best=0,bd=Infinity;
+    for(let j=0;j<n;j++){const d=Math.hypot(R[i]-start.R[j],I[i]-start.I[j]);if(d<bd){bd=d;best=j;}}p.push(best);}
+  const wind=branch().map(([x,y],k)=>[k+1,winding(x,y)]).filter(w=>w[1]!==0);
+  return{p,ok:new Set(p).size===n,wind,naive:$('naive').checked};}
+function cycles(p){const seen=Array(n).fill(false),out=[];
+  for(let i=0;i<n;i++){if(seen[i])continue;const c=[];let j=i;while(!seen[j]){seen[j]=true;c.push(j+1);j=p[j];}if(c.length>1)out.push('('+c.join(' ')+')');}
+  return out.length?out.join(''):'identity';}
+
+const fmt=(a,b)=>{const z=v=>Math.abs(v)<5e-5?0:v;a=z(a);b=z(b);return`${a<0?'−':''}${Math.abs(a).toFixed(4)} ${b<0?'−':'+'} ${Math.abs(b).toFixed(4)}i`;};
+function readout(){$('tval').textContent='t = '+fmt(tr,ti);
+  $('nroots').textContent=fam==='C'?`one root, multiplicity ${n}`:n+' roots';
+  $('rlist').innerHTML=fam==='C'
+    ?`<li><span class="sw" style="background:${COLORS[1]}"></span><b>z<sub>1</sub> = … = z<sub>${n}</sub></b> = ${fmt(R[0],I[0])}</li>`
+    :R.map((x,i)=>`<li><span class="sw" style="background:${COLORS[i]}"></span><b>z${i+1}</b> = ${fmt(x,I[i])}</li>`).join('');
+  const L=$('loop');
+  if(!lastLoop){L.innerHTML='<h2>Monodromy</h2><p>Press in the t-plane and drag a closed loop back to the ring where you started.</p>';return;}
+  if(lastLoop.open){L.innerHTML='<h2>Monodromy</h2><p>Loop not closed. Release inside the start ring to read off a permutation.</p>';return;}
+  if(lastLoop.degenerate){L.innerHTML=`<h2>Monodromy of this loop</h2><p><b>identity</b></p><p>All ${n} roots sit at z = t for every t, so they move as one point and there is nothing to permute. There are no branch points to encircle.</p>`;return;}
+  const w=lastLoop.wind.length?lastLoop.wind.map(([k,v])=>`b<sub>${k}</sub> (winding ${v})`).join(', '):'none, so the roots return home';
+  L.innerHTML=`<h2>Monodromy of this loop</h2><p><b>${lastLoop.ok?cycles(lastLoop.p):'ambiguous'}</b></p>
+    <p>Encircled branch points: ${w}.</p><p>Read (1 2) as: the root labelled 1 ended where root 2 started, and so on.</p>`+
+    (lastLoop.naive?'<p class="warn">Naive tracking is on: labels follow sort order, so this is not the true monodromy.</p>':'');}
+
+const PN=220,pc=document.createElement('canvas');pc.width=pc.height=PN;const pctx=pc.getContext('2d'),img=pctx.createImageData(PN,PN);
+function hsv(h,s,v,d,o){const i=Math.floor(h*6),f=h*6-i,p=v*(1-s),q=v*(1-f*s),t=v*(1-(1-f)*s);let r,g,b;
+  switch(i%6){case 0:r=v;g=t;b=p;break;case 1:r=q;g=v;b=p;break;case 2:r=p;g=v;b=t;break;case 3:r=p;g=q;b=v;break;case 4:r=t;g=p;b=v;break;default:r=v;g=p;b=q;}
+  d[o]=r*255;d[o+1]=g*255;d[o+2]=b*255;d[o+3]=255;}
+function phase(){const d=img.data;let o=0;
+  for(let r=0;r<PN;r++){const y=zR-(r+0.5)/PN*2*zR;
+    for(let c=0;c<PN;c++){const x=-zR+(c+0.5)/PN*2*zR,[wr,wi]=pev(x,y,tr,ti);
+      const h=(Math.atan2(wi,wr)/(2*Math.PI)+1)%1,m=Math.log2(Math.hypot(wr,wi)+1e-300);hsv(h,0.78,0.7+0.3*(m-Math.floor(m)),d,o);o+=4;}}
+  pctx.putImageData(img,0,0);}
+
+function col(c){return getComputedStyle(document.querySelector('#probe .'+c)).color;}
+function fit(c){const d=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}
+  c.getContext('2d').setTransform(d,0,0,d,0,0);return[w,h];}
+function grid(ctx,W,H,Rr,step,gridC,axisC,labC){const P=v=>(v+Rr)/(2*Rr)*W,Q=v=>(Rr-v)/(2*Rr)*H;
+  ctx.lineWidth=1;ctx.strokeStyle=gridC;ctx.beginPath();
+  for(let v=-Math.floor(Rr/step)*step;v<=Rr;v+=step){ctx.moveTo(P(v),0);ctx.lineTo(P(v),H);ctx.moveTo(0,Q(v));ctx.lineTo(W,Q(v));}ctx.stroke();
+  ctx.strokeStyle=axisC;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(P(0),0);ctx.lineTo(P(0),H);ctx.moveTo(0,Q(0));ctx.lineTo(W,Q(0));ctx.stroke();
+  ctx.fillStyle=labC;ctx.font='13px Inter,system-ui,sans-serif';ctx.textAlign='right';ctx.fillText('Re',W-6,Q(0)-6);ctx.textAlign='left';ctx.fillText('Im',P(0)+6,16);
+  if(W>260){ctx.textAlign='center';for(let v=-Math.floor(Rr/step)*step;v<=Rr;v+=step){if(v===0||Math.abs(P(v)-W)<14||P(v)<14)continue;ctx.fillText(String(v),P(v),Q(0)+16);}}
+  return[P,Q];}
+
+function drawT(){const[W,H]=fit(tc),ink=col('pi'),strip=col('ps');tx.fillStyle=col('pz');tx.fillRect(0,0,W,H);
+  const[P,Q]=grid(tx,W,H,tR,tR<=4?1:2,col('pg'),col('pm'),col('pm'));
+  branch().forEach(([x,y],k)=>{const X=P(x),Y=Q(y);tx.strokeStyle='#e6261f';tx.lineWidth=3;tx.beginPath();
+    tx.moveTo(X-7,Y-7);tx.lineTo(X+7,Y+7);tx.moveTo(X+7,Y-7);tx.lineTo(X-7,Y+7);tx.stroke();
+    tx.fillStyle=ink;tx.font='600 13px Inter,system-ui,sans-serif';tx.textAlign='left';tx.fillText(fam==='B'?'b1 = 0':'b'+(k+1),X+9,Y-9);});
+  if(tTrail.length>1){tx.strokeStyle=strip;tx.lineWidth=2.5;tx.lineJoin='round';tx.beginPath();tTrail.forEach(([x,y],k)=>k?tx.lineTo(P(x),Q(y)):tx.moveTo(P(x),Q(y)));tx.stroke();}
+  if(start&&(drag||lastLoop)){const X=P(start.t[0]),Y=Q(start.t[1]),r=0.06*tR/(2*tR)*W;
+    tx.beginPath();tx.arc(X,Y,r,0,7);tx.lineWidth=2;tx.strokeStyle=strip;tx.setLineDash([4,3]);tx.stroke();tx.setLineDash([]);
+    if(drag&&nearStart()){tx.fillStyle=strip;tx.globalAlpha=0.18;tx.fill();tx.globalAlpha=1;}}
+  const X=P(tr),Y=Q(ti);tx.beginPath();tx.arc(X,Y,8,0,7);tx.fillStyle=strip;tx.fill();tx.lineWidth=2.5;tx.strokeStyle='#fff';tx.stroke();
+  tx.fillStyle=ink;tx.font='600 14px Inter,system-ui,sans-serif';tx.textAlign='left';tx.fillText('t',X+11,Y+5);}
+
+function drawZ(){const[W,H]=fit(zc),usePhase=$('phase').checked;
+  if(usePhase){phase();zx.imageSmoothingEnabled=true;zx.drawImage(pc,0,0,W,H);}else{zx.fillStyle=col('pz');zx.fillRect(0,0,W,H);}
+  const gc=usePhase?'rgba(255,255,255,.28)':col('pg'),ac=usePhase?'rgba(255,255,255,.75)':col('pm'),lc=usePhase?'#fff':col('pm');
+  const[P,Q]=grid(zx,W,H,zR,1,gc,ac,lc);zx.lineJoin='round';zx.lineCap='round';
+  const shown=fam==='C'?1:n;
+  for(let i=0;i<shown;i++){const tl=trails[i];if(tl.length<2)continue;const c=fam==='C'?COLORS[1]:COLORS[i];
+    zx.beginPath();tl.forEach(([x,y],k)=>k?zx.lineTo(P(x),Q(y)):zx.moveTo(P(x),Q(y)));
+    zx.strokeStyle='rgba(255,255,255,.85)';zx.lineWidth=6;zx.stroke();zx.strokeStyle=c;zx.lineWidth=3;zx.stroke();}
+  for(let i=0;i<shown;i++){const X=P(R[i]),Y=Q(I[i]),big=fam==='C',c=big?COLORS[1]:COLORS[i];
+    zx.beginPath();zx.arc(X,Y,big?13:10,0,7);zx.fillStyle='#fff';zx.fill();zx.lineWidth=3.5;zx.strokeStyle=c;zx.stroke();
+    zx.fillStyle='#0b0d12';zx.font='600 13px Inter,system-ui,sans-serif';zx.textAlign='center';zx.fillText(big?'×'+n:String(i+1),X,Y+4.5);}}
+
+function draw(){drawT();drawZ();readout();}
+function req(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;draw();});}
+
+$('nseg').innerHTML=[2,3,4,5,6,7].map(k=>`<button type="button" data-n="${k}" aria-pressed="false">${k}</button>`).join('');
+$('nseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setN(+b.dataset.n);});
+$('fseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFam(b.dataset.f);});
+$('phase').addEventListener('change',req);
+$('naive').addEventListener('change',()=>{lastLoop=null;req();});
+$('reset').addEventListener('click',()=>setN(n));
+const ro=new ResizeObserver(req);ro.observe(tc);ro.observe(zc);
+const mo=new MutationObserver(req);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',req);
+setFam('A');
+}
+</script>
+</body>
+</html>

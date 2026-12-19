@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derivative Zoom</title>
+<meta name="claude:search" content="An interactive complex-analysis tool showing the derivative as a local rotation and scaling. Place a small grid patch in the z-plane, shrink it, and watch its image under a chosen map become a rotated, scaled square for holomorphic maps (z², z³, e^z, 1/z, sin z) but a flipped or stretched shape for z̄, x+2iy and z|z|. A readout shows the Jacobian, the Cauchy–Riemann check and how a 45° angle is mapped.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an exact instrument for a complex-analysis class, companion to the root tracker
+   IDEA an engineering datasheet plate: a grid patch in the z-plane and its magnified image
+   PICTURE the patch's image converging to its linear part, a rotated scaled square or not
+   COLOUR white ground, black ink, cobalt strip and arrows, pale cobalt zones; amber and green grid lines
+   TYPE Space Grotesk 600 for titles, Inter for text and numbers
+   LAYOUT laptop: two square planes then a readout column; 720px: planes side by side, readout below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf8);--muted:light-dark(#4a5170,#a3acd0);--strip:light-dark(#1240e0,#1838c8);--zone:light-dark(#eef2ff,#121a35);--line:light-dark(#c9d3f5,#2b3766);--grid:light-dark(#dde4fb,#1c2650);--good:light-dark(#00804a,#3fd18a);--bad:light-dark(#c2261c,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.strip{background:var(--strip);color:#fff;padding-block:18px 16px}
+.strip h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}
+.strip p{margin:6px 0 0;max-width:72ch;color:#dfe6ff}
+</style>
+<header class="strip band">
+  <h1>Zoom in: a holomorphic map is a rotation and a scaling</h1>
+  <p>Press in the z-plane to place a small grid patch at z₀, then shrink it with the slider or press Zoom in. The right panel shows the patch's image, magnified so it always fills the panel.</p>
+</header>
+
+<style>
+.wrap{display:grid;gap:20px;padding-block:20px 8px;max-width:1400px;margin:0 auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 330px;align-items:start}
+.pl{margin:0}
+.pl figcaption{font-weight:600;font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pl figcaption span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.sq{position:relative;aspect-ratio:1;width:100%;border:1px solid var(--line);background:var(--zone)}
+.sq canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#zc{cursor:crosshair}
+#zc:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(17em,1fr))}}
+@media(max-width:600px){.wrap{grid-template-columns:minmax(0,1fr)}.sq{max-width:min(100%,44svh);margin:0 auto}}
+</style>
+<main class="band">
+<div class="wrap">
+  <figure class="pl">
+    <figcaption>Input plane (z) <span id="zval"></span></figcaption>
+    <div class="sq"><canvas id="zc" tabindex="0" aria-label="Input plane. Press or drag to place the patch at z0; arrow keys nudge it."></canvas></div>
+  </figure>
+  <figure class="pl">
+    <figcaption>Image of the patch <span id="mag"></span></figcaption>
+    <div class="sq"><canvas id="wc" aria-label="Magnified image of the patch under f"></canvas></div>
+  </figure>
+
+<style>
+.side{display:grid;gap:14px;font-size:15px}
+.box{background:var(--zone);border:1px solid var(--line);padding:14px}
+.box h2{font-size:17px;margin-bottom:8px}
+.sub{font-size:14px;color:var(--muted);margin:10px 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--strip);border-color:var(--strip);color:#fff}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rng{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:12px}
+.rng input{width:100%;accent-color:var(--strip);height:28px}
+.rng output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--muted);white-space:nowrap}
+.kv dd{margin:0;white-space:nowrap;overflow-x:auto}
+.mat{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.mat td{padding:1px 8px;text-align:right;border-left:1px solid var(--ink);border-right:1px solid var(--ink)}
+.mat td+td{border-left:0}
+#verdict b{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;display:block}
+.good{color:var(--good)}.bad{color:var(--bad)}
+</style>
+  <aside class="side">
+    <div class="box">
+      <h2>Function f</h2>
+      <div class="sub">Holomorphic</div>
+      <div class="seg" id="fh"></div>
+      <div class="sub">Not holomorphic</div>
+      <div class="seg" id="fn"></div>
+      <div class="rng"><label for="sz">Patch size</label><input type="range" id="sz" min="0" max="100" step="0.5" value="11"><output id="szv"></output></div>
+      <div class="row"><button class="btn" id="zoom" type="button">Zoom in</button><button class="btn" id="origin" type="button">Put z₀ at 0</button></div>
+    </div>
+    <div class="box" aria-live="polite">
+      <h2>Readout at z₀</h2>
+      <p id="verdict" style="margin:0"></p>
+      <dl class="kv">
+        <dt>f(z₀)</dt><dd id="o-f"></dd>
+        <dt>Jacobian</dt><dd><table class="mat"><tr><td id="j11"></td><td id="j12"></td></tr><tr><td id="j21"></td><td id="j22"></td></tr></table></dd>
+        <dt>∂f/∂z</dt><dd id="o-fz"></dd>
+        <dt>∂f/∂z̄</dt><dd id="o-fb"></dd>
+        <dt>45° becomes</dt><dd id="o-ang"></dd>
+        <dt>Off linear by</dt><dd id="o-err"></dd>
+      </dl>
+    </div>
+  </aside>
+</div>
+</main>
+
+<style>
+.notes{padding-block:8px 36px;max-width:1400px;margin:0 auto}
+.notes h2{font-size:22px;margin:12px 0 8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px 28px}
+.cols p{margin:0;max-width:70ch}
+</style>
+<section class="band notes">
+  <h2>What to look for</h2>
+  <div class="cols">
+    <p><strong>Zoom in.</strong> As the patch shrinks, its image approaches the dashed parallelogram: the linear map Df(z₀) applied to the square. "Off linear by" falls roughly in proportion to the patch size. Every differentiable map looks linear up close; the question is which linear map.</p>
+    <p><strong>Holomorphic means a rotated square.</strong> For a holomorphic f the parallelogram is a square, because Df(z₀) is multiplication by f′(z₀): a rotation by arg f′(z₀) and a scaling by |f′(z₀)|. The cobalt arrows keep their 45° angle.</p>
+    <p><strong>Cauchy–Riemann.</strong> The Jacobian is a rotation and scaling exactly when uₓ = v_y and u_y = −vₓ, which says ∂f/∂z̄ = 0. z̄ flips the square, so angles reverse; x + 2iy and z|z| stretch it into a rectangle, so 45° is not kept.</p>
+    <p><strong>Critical points.</strong> Choose z² or z³ and press Put z₀ at 0. There f′(0) = 0, the linear map collapses, and the image folds round on itself: angles at 0 are doubled by z² and tripled by z³. Conformality holds only where f′ ≠ 0.</p>
+  </div>
+</section>
+
+<span id="probe" style="position:absolute;width:0;height:0;overflow:hidden"><i class="pi" style="color:var(--ink)"></i><i class="pm" style="color:var(--muted)"></i><i class="pg" style="color:var(--grid)"></i><i class="pz" style="color:var(--zone)"></i><i class="ps" style="color:var(--strip)"></i></span>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const zc=$('zc'),wc=$('wc'),zx=zc.getContext('2d'),wx=wc.getContext('2d');
+const AMBER='#d89400',GREEN='#00a05a',RED='#e6261f',ZR=2.5,NL=6,NS=48;
+const FN=[
+  {k:'z2',name:'z²',h:true,crit:true,f:(x,y)=>[x*x-y*y,2*x*y]},
+  {k:'z3',name:'z³',h:true,crit:true,f:(x,y)=>[x*x*x-3*x*y*y,3*x*x*y-y*y*y]},
+  {k:'exp',name:'eᶻ',h:true,f:(x,y)=>{const e=Math.exp(x);return[e*Math.cos(y),e*Math.sin(y)];}},
+  {k:'inv',name:'1/z',h:true,f:(x,y)=>{const r=x*x+y*y;return[x/r,-y/r];}},
+  {k:'sin',name:'sin z',h:true,f:(x,y)=>[Math.sin(x)*Math.cosh(y),Math.cos(x)*Math.sinh(y)]},
+  {k:'conj',name:'z̄',h:false,f:(x,y)=>[x,-y]},
+  {k:'str',name:'x + 2iy',h:false,f:(x,y)=>[x,2*y]},
+  {k:'zab',name:'z|z|',h:false,f:(x,y)=>{const r=Math.hypot(x,y);return[x*r,y*r];}}];
+let fi=0,z0=[0.9,0.6],s=0.6,drag=false,anim=null,pending=false;
+const F=(x,y)=>FN[fi].f(x,y);
+function keepOffPole(){if(FN[fi].k==='inv'){const r=Math.hypot(z0[0],z0[1]);if(r<0.15){z0=r?[z0[0]*0.15/r,z0[1]*0.15/r]:[0.15,0];}}}
+const S=()=>FN[fi].k==='inv'?Math.min(s,0.8*Math.hypot(z0[0],z0[1])):s;
+function jac(x,y){const h=1e-6*Math.max(1,Math.hypot(x,y)),a=F(x+h,y),b=F(x-h,y),c=F(x,y+h),d=F(x,y-h);
+  return[(a[0]-b[0])/(2*h),(c[0]-d[0])/(2*h),(a[1]-b[1])/(2*h),(c[1]-d[1])/(2*h)];}// ux,uy,vx,vy
+function lines(){const r=S(),out=[];
+  for(let i=0;i<=NL;i++){const t=-r+2*r*i/NL,v=[],h=[];
+    for(let j=0;j<=NS;j++){const u=-r+2*r*j/NS;v.push([z0[0]+t,z0[1]+u]);h.push([z0[0]+u,z0[1]+t]);}
+    out.push({c:GREEN,p:v,edge:i===0||i===NL},{c:AMBER,p:h,edge:i===0||i===NL});}
+  return out;}
+
+const col=c=>getComputedStyle(document.querySelector('#probe .'+c)).color;
+function fit(c){const d=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}
+  c.getContext('2d').setTransform(d,0,0,d,0,0);return[w,h];}
+function arrow(ctx,x0,y0,x1,y1,c){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<2)return;
+  ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  const k=Math.min(10,L*0.4);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-k*Math.cos(a-0.4),y1-k*Math.sin(a-0.4));ctx.lineTo(x1-k*Math.cos(a+0.4),y1-k*Math.sin(a+0.4));ctx.closePath();ctx.fill();}
+function label(ctx,t,x,y,ink,align){ctx.font='600 13px Inter,system-ui,sans-serif';ctx.textAlign=align||'left';ctx.lineWidth=4;ctx.strokeStyle=col('pz');ctx.strokeText(t,x,y);ctx.fillStyle=ink;ctx.fillText(t,x,y);}
+function dot(ctx,X,Y,fill){ctx.beginPath();ctx.arc(X,Y,6,0,7);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();}
+
+function drawZ(){const[W,H]=fit(zc),P=x=>(x+ZR)/(2*ZR)*W,Q=y=>(ZR-y)/(2*ZR)*H,ink=col('pi'),mut=col('pm'),strip=col('ps');
+  zx.fillStyle=col('pz');zx.fillRect(0,0,W,H);
+  zx.strokeStyle=col('pg');zx.lineWidth=1;zx.beginPath();for(let v=-2;v<=2;v++){zx.moveTo(P(v),0);zx.lineTo(P(v),H);zx.moveTo(0,Q(v));zx.lineTo(W,Q(v));}zx.stroke();
+  zx.strokeStyle=mut;zx.lineWidth=1.5;zx.beginPath();zx.moveTo(P(0),0);zx.lineTo(P(0),H);zx.moveTo(0,Q(0));zx.lineTo(W,Q(0));zx.stroke();
+  zx.font='13px Inter,system-ui,sans-serif';zx.fillStyle=mut;zx.textAlign='center';if(W>260)for(const v of[-2,-1,1,2])zx.fillText(String(v),P(v),Q(0)+17);
+  if(FN[fi].crit){zx.beginPath();zx.arc(P(0),Q(0),9,0,7);zx.lineWidth=2;zx.strokeStyle=RED;zx.stroke();label(zx,"f′ = 0",P(0)+12,Q(0)-10,ink);}
+  if(FN[fi].k==='inv'){const X=P(0),Y=Q(0);zx.strokeStyle=RED;zx.lineWidth=3;zx.beginPath();zx.moveTo(X-7,Y-7);zx.lineTo(X+7,Y+7);zx.moveTo(X+7,Y-7);zx.lineTo(X-7,Y+7);zx.stroke();label(zx,'pole',X+10,Y-10,ink);}
+  for(const l of lines()){zx.beginPath();l.p.forEach(([x,y],k)=>k?zx.lineTo(P(x),Q(y)):zx.moveTo(P(x),Q(y)));zx.strokeStyle=l.c;zx.lineWidth=l.edge?2:1.2;zx.stroke();}
+  const r=S(),px=r/ZR*W/2,X=P(z0[0]),Y=Q(z0[1]);
+  if(px<16){zx.setLineDash([4,3]);zx.beginPath();zx.arc(X,Y,18,0,7);zx.lineWidth=1.5;zx.strokeStyle=ink;zx.stroke();zx.setLineDash([]);}
+  else{const L=0.8*r;arrow(zx,X,Y,P(z0[0]+L),Y,strip);arrow(zx,X,Y,P(z0[0]+L/Math.SQRT2),Q(z0[1]+L/Math.SQRT2),strip);}
+  dot(zx,X,Y,strip);label(zx,'z₀',X+10,Y+18,ink);}
+
+let RD={};
+function drawW(){const[W,H]=fit(wc),ink=col('pi'),mut=col('pm'),strip=col('ps'),r=S(),f0=F(z0[0],z0[1]),J=jac(z0[0],z0[1]);
+  const L=lines();let m=0;
+  const IM=L.map(l=>l.p.map(([x,y])=>{const w=F(x,y);m=Math.max(m,Math.abs(w[0]-f0[0]),Math.abs(w[1]-f0[1]));return w;}));
+  const hw=Math.max(m*1.18,1e-12),P=x=>W/2+(x-f0[0])/hw*W/2,Q=y=>H/2-(y-f0[1])/hw*H/2;
+  wx.fillStyle=col('pz');wx.fillRect(0,0,W,H);
+  wx.strokeStyle=col('pg');wx.lineWidth=1;wx.beginPath();wx.moveTo(W/2,0);wx.lineTo(W/2,H);wx.moveTo(0,H/2);wx.lineTo(W,H/2);wx.stroke();
+  const lin=(dx,dy)=>[f0[0]+J[0]*dx+J[1]*dy,f0[1]+J[2]*dx+J[3]*dy];
+  const cs=[[-r,-r],[r,-r],[r,r],[-r,r]].map(([a,b])=>lin(a,b));
+  wx.setLineDash([7,5]);wx.beginPath();cs.forEach(([x,y],k)=>k?wx.lineTo(P(x),Q(y)):wx.moveTo(P(x),Q(y)));wx.closePath();wx.lineWidth=2;wx.strokeStyle=ink;wx.stroke();wx.setLineDash([]);
+  L.forEach((l,i)=>{wx.beginPath();IM[i].forEach(([x,y],k)=>k?wx.lineTo(P(x),Q(y)):wx.moveTo(P(x),Q(y)));wx.strokeStyle=l.c;wx.lineWidth=l.edge?2.2:1.3;wx.stroke();});
+  const Lr=0.8*r,a1=lin(Lr,0),a2=lin(Lr/Math.SQRT2,Lr/Math.SQRT2);
+  arrow(wx,W/2,H/2,P(a1[0]),Q(a1[1]),strip);arrow(wx,W/2,H/2,P(a2[0]),Q(a2[1]),strip);
+  dot(wx,W/2,H/2,strip);label(wx,'f(z₀)',W/2+10,H/2+18,ink);
+  let e=0;for(let i=0;i<L.length;i++){if(!L[i].edge)continue;L[i].p.forEach(([x,y],k)=>{const w=IM[i][k],q=lin(x-z0[0],y-z0[1]);e=Math.max(e,Math.hypot(w[0]-q[0],w[1]-q[1]));});}
+  RD={f0,J,err:m>0?e/m:0,mag:ZR/hw};}
+
+const n4=v=>{const a=Math.abs(v)<5e-7?0:v;return(a<0?'−':'')+Math.abs(a).toFixed(4);};
+const cx=(a,b)=>`${n4(a)} ${b<0?'−':'+'} ${Math.abs(Math.abs(b)<5e-7?0:b).toFixed(4)}i`;
+function readout(){const{f0,J,err,mag}=RD,[ux,uy,vx,vy]=J;
+  $('zval').textContent='z₀ = '+cx(z0[0],z0[1]);
+  $('mag').textContent='magnified ×'+(mag<10?mag.toFixed(1):Math.round(mag).toLocaleString('en'));
+  $('szv').textContent=S().toPrecision(2);
+  $('o-f').textContent=cx(f0[0],f0[1]);
+  $('j11').textContent=n4(ux);$('j12').textContent=n4(uy);$('j21').textContent=n4(vx);$('j22').textContent=n4(vy);
+  const fz=[0.5*(ux+vy),0.5*(vx-uy)],fb=[0.5*(ux-vy),0.5*(vx+uy)],nz=Math.hypot(...fz),nb=Math.hypot(...fb);
+  $('o-fz').textContent=cx(...fz);$('o-fb').textContent=cx(...fb);
+  const e1=[ux,vx],d=[(ux+uy)/Math.SQRT2,(vx+vy)/Math.SQRT2],cr=e1[0]*d[1]-e1[1]*d[0],dt=e1[0]*d[0]+e1[1]*d[1];
+  $('o-ang').textContent=(Math.hypot(...e1)<1e-9||Math.hypot(...d)<1e-9)?'undefined (Df = 0)':(Math.atan2(cr,dt)*180/Math.PI).toFixed(1)+'°';
+  $('o-err').textContent=(100*err).toFixed(2)+'% of the image size';
+  const V=$('verdict');
+  if(nb<1e-5*(1+nz)){
+    if(nz<1e-5)V.innerHTML='<b class="bad">Critical point: f′(z₀) = 0</b>Cauchy–Riemann holds, but the linear part is zero, so the map is not conformal here. Zoom in to see angles multiplied.';
+    else{const th=Math.atan2(fz[1],fz[0])*180/Math.PI;V.innerHTML=`<b class="good">Cauchy–Riemann holds</b>Df(z₀) is multiplication by f′(z₀): rotate by ${th.toFixed(1)}°, scale by ${nz.toFixed(3)}.`;}}
+  else V.innerHTML=`<b class="bad">Cauchy–Riemann fails</b>∂f/∂z̄ ≠ 0, so Df(z₀) is not a rotation and scaling${(ux*vy-uy*vx)<0?'; it also reverses orientation':''}.`;}
+
+function draw(){drawZ();drawW();readout();}
+function req(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;draw();});}
+const sFromV=v=>Math.pow(10,-2*v/100),vFromS=x=>-50*Math.log10(x);
+function stopAnim(){if(anim){cancelAnimationFrame(anim);anim=null;}}
+function evtZ(e){const r=zc.getBoundingClientRect();return[Math.max(-2.4,Math.min(2.4,((e.clientX-r.left)/r.width*2-1)*ZR)),Math.max(-2.4,Math.min(2.4,(1-(e.clientY-r.top)/r.height*2)*ZR))];}
+zc.addEventListener('pointerdown',e=>{zc.setPointerCapture(e.pointerId);drag=true;z0=evtZ(e);keepOffPole();req();});
+zc.addEventListener('pointermove',e=>{if(!drag)return;z0=evtZ(e);keepOffPole();req();});
+zc.addEventListener('pointerup',()=>{drag=false;});zc.addEventListener('pointercancel',()=>{drag=false;});
+zc.addEventListener('keydown',e=>{const k=e.shiftKey?0.25:0.05;let d;
+  if(e.key==='ArrowLeft')d=[-k,0];else if(e.key==='ArrowRight')d=[k,0];else if(e.key==='ArrowUp')d=[0,k];else if(e.key==='ArrowDown')d=[0,-k];else return;
+  e.preventDefault();z0=[Math.max(-2.4,Math.min(2.4,z0[0]+d[0])),Math.max(-2.4,Math.min(2.4,z0[1]+d[1]))];keepOffPole();req();});
+$('sz').addEventListener('input',()=>{stopAnim();s=sFromV(+$('sz').value);req();});
+$('zoom').addEventListener('click',()=>{stopAnim();const s0=s,s1=0.01;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){s=s1;$('sz').value=vFromS(s);req();return;}
+  const t0=performance.now(),tick=now=>{const u=Math.min(1,(now-t0)/2600);s=s0*Math.pow(s1/s0,u);$('sz').value=vFromS(s);draw();anim=u<1?requestAnimationFrame(tick):null;};anim=requestAnimationFrame(tick);});
+$('origin').addEventListener('click',()=>{z0=[0,0];keepOffPole();req();});
+function setF(i){fi=i;keepOffPole();for(const b of document.querySelectorAll('[data-f]'))b.setAttribute('aria-pressed',String(+b.dataset.f===i));req();}
+$('fh').innerHTML=FN.map((f,i)=>f.h?`<button type="button" data-f="${i}">${f.name}</button>`:'').join('');
+$('fn').innerHTML=FN.map((f,i)=>f.h?'':`<button type="button" data-f="${i}">${f.name}</button>`).join('');
+for(const g of['fh','fn'])$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(b)setF(+b.dataset.f);});
+const ro=new ResizeObserver(req);ro.observe(zc);ro.observe(wc);
+const mo=new MutationObserver(req);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',req);
+$('sz').value=vFromS(s);setF(0);
+}
+</script>
+</body>
+</html>

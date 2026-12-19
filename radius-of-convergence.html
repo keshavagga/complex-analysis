@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radius of Convergence</title>
+<meta name="claude:search" content="An interactive complex-analysis tool explaining the radius of convergence. The Taylor partial sums of 1/(1+x²) blow up past |x| = 1 on the real line, though the function is smooth there; the complex plane shows why: poles at ±i, and the error of the partial sum is small exactly on a disc. Drag the expansion centre, add terms, and compare 1/(1−x), arctan x and e^x.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an exact instrument for a complex-analysis class, companion to the root tracker
+   IDEA an engineering datasheet plate: the real graph and the complex plane side by side
+   PICTURE partial sums failing on the real line next to the disc of convergence and the poles that set it
+   COLOUR white ground, black ink, cobalt strip and partial sums, pale cobalt zones, vermilion singularities and divergence
+   TYPE Space Grotesk 600 for titles, Inter for text and numbers
+   LAYOUT laptop: two square panels then a readout column; 720px: panels side by side, readout below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf8);--muted:light-dark(#4a5170,#a3acd0);--strip:light-dark(#1240e0,#1838c8);--zone:light-dark(#eef2ff,#121a35);--line:light-dark(#c9d3f5,#2b3766);--grid:light-dark(#dde4fb,#1c2650);--sum:light-dark(#0a5cff,#5b8cff);--ok:light-dark(#00a05a,#3fd18a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.strip{background:var(--strip);color:#fff;padding-block:18px 16px}
+.strip h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}
+.strip p{margin:6px 0 0;max-width:72ch;color:#dfe6ff}
+</style>
+<header class="strip band">
+  <h1>Why the Taylor series of 1/(1+x²) stops at |x| = 1</h1>
+  <p>Add terms and watch the partial sums on the real line. Nothing is wrong with the function at x = ±1, yet the series gives up there. The complex plane on the right shows the reason. Drag either panel to move the centre c of the expansion.</p>
+</header>
+
+<style>
+.wrap{display:grid;gap:20px;padding-block:20px 8px;max-width:1400px;margin:0 auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 330px;align-items:start}
+.pl{margin:0}
+.pl figcaption{font-weight:600;font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pl figcaption span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.sq{position:relative;aspect-ratio:1;width:100%;border:1px solid var(--line);background:var(--zone)}
+.sq canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:ew-resize}
+.sq canvas:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(17em,1fr))}}
+@media(max-width:600px){.wrap{grid-template-columns:minmax(0,1fr)}.sq{max-width:min(100%,44svh);margin:0 auto}}
+</style>
+<main class="band">
+<div class="wrap">
+  <figure class="pl">
+    <figcaption>On the real line <span id="nval"></span></figcaption>
+    <div class="sq"><canvas id="rc" tabindex="0" aria-label="Real graph of the function and its Taylor partial sum. Drag to move the centre; arrow keys move it."></canvas></div>
+  </figure>
+  <figure class="pl">
+    <figcaption>In the complex plane <span id="mode"></span></figcaption>
+    <div class="sq"><canvas id="cc" aria-label="Complex plane coloured by the error of the partial sum, with the disc of convergence and the singularities"></canvas></div>
+  </figure>
+
+<style>
+.side{display:grid;gap:14px;font-size:15px}
+.box{background:var(--zone);border:1px solid var(--line);padding:14px}
+.box h2{font-size:17px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--strip);border-color:var(--strip);color:#fff}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+.rng{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:12px}
+.rng input{width:100%;accent-color:var(--strip);height:28px}
+.rng output{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:2ch;text-align:right}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sub{font-size:14px;color:var(--muted);margin:12px 0 6px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--muted);white-space:nowrap}
+.kv dd{margin:0}
+.key{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:10px;font-size:14px}
+.ramp{height:12px;background:linear-gradient(90deg,#1240e0,#eef2ff 55%,#e6261f)}
+.ramp+div{display:flex;justify-content:space-between;color:var(--muted)}
+</style>
+  <aside class="side">
+    <div class="box">
+      <h2>Function</h2>
+      <div class="seg" id="fam"></div>
+      <div class="rng"><label for="nn">Terms N</label><input type="range" id="nn" min="0" max="60" value="12"><output id="nv"></output></div>
+      <div class="row"><button class="btn" id="play" type="button">Add terms one by one</button><button class="btn" id="c0" type="button">Centre at 0</button></div>
+      <div class="sub">Colour the complex plane by</div>
+      <div class="seg" id="view"><button type="button" data-v="err" aria-pressed="true">Error of the partial sum</button><button type="button" data-v="phase" aria-pressed="false">Phase of f</button></div>
+      <div class="key" id="key"><div class="ramp"></div><div><span>error 10⁻⁶</span><span>10⁻²</span><span>10 or more</span></div></div>
+    </div>
+    <div class="box" aria-live="polite">
+      <h2>Readout</h2>
+      <dl class="kv">
+        <dt>Centre c</dt><dd id="o-c"></dd>
+        <dt>Nearest singularity</dt><dd id="o-s"></dd>
+        <dt>Radius r</dt><dd id="o-r"></dd>
+        <dt>Real interval</dt><dd id="o-i"></dd>
+        <dt>|a<sub>N</sub>|<sup>−1/N</sup></dt><dd id="o-h"></dd>
+      </dl>
+    </div>
+  </aside>
+</div>
+</main>
+
+<style>
+.notes{padding-block:8px 36px;max-width:1400px;margin:0 auto}
+.notes h2{font-size:22px;margin:12px 0 8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px 28px}
+.cols p{margin:0;max-width:70ch}
+</style>
+<section class="band notes">
+  <h2>What to look for</h2>
+  <div class="cols">
+    <p><strong>The real-line puzzle.</strong> 1/(1+x²) is smooth and bounded on all of ℝ, yet 1 − x² + x⁴ − … converges only for |x| &lt; 1. Adding terms makes things better inside the interval and wildly worse outside it. Nothing on the real line explains where the cut-off is.</p>
+    <p><strong>The complex picture.</strong> In ℂ, 1 + z² vanishes at ±i. The blue region where the partial sum is accurate is a disc, centred at c, that grows until it touches the poles. The radius is the distance from c to the nearest singularity: a consequence of Cauchy's integral formula, and the reason Cauchy–Hadamard's |a<sub>N</sub>|<sup>−1/N</sup> settles on that number.</p>
+    <p><strong>Move the centre.</strong> Expanding at c gives radius √(1 + c²), so at c = 1 the series reaches past x = 1 to about 2.41. Chaining such discs continues the function along the line: analytic continuation, one disc at a time.</p>
+    <p><strong>Compare.</strong> 1/(1−x) has its pole on the real line, where you can see it. arctan x has the same radius as 1/(1+x²), set by branch points at ±i. e<sup>x</sup> has no singularity at all, and the blue disc keeps growing as you add terms: the radius is infinite.</p>
+  </div>
+</section>
+
+<span id="probe" style="position:absolute;width:0;height:0;overflow:hidden"><i class="pi" style="color:var(--ink)"></i><i class="pm" style="color:var(--muted)"></i><i class="pg" style="color:var(--grid)"></i><i class="pz" style="color:var(--zone)"></i><i class="ps" style="color:var(--strip)"></i><i class="pu" style="color:var(--sum)"></i><i class="po" style="color:var(--ok)"></i></span>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const rc=$('rc'),cc=$('cc'),rx=rc.getContext('2d'),cx=cc.getContext('2d');
+const RED='#e6261f',XR=2.5,CR=2.5,NMAX=60,PN=170;
+const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],inv=a=>{const d=a[0]*a[0]+a[1]*a[1];return[a[0]/d,-a[1]/d];},
+  div=(a,b)=>mul(a,inv(b)),clog=a=>[Math.log(Math.hypot(a[0],a[1])),Math.atan2(a[1],a[0])],cexp=a=>{const e=Math.exp(a[0]);return[e*Math.cos(a[1]),e*Math.sin(a[1])];};
+function ratCoef(c,N){const u=inv([-c,1]),v=inv([-c,-1]),out=[];let pu=u,pv=v;
+  for(let k=0;k<=N;k++){const d=[pv[0]-pu[0],pv[1]-pu[1]];out.push([d[1]/2,-d[0]/2]);pu=mul(pu,u);pv=mul(pv,v);}return out;}// (1/2i)(-u^{k+1}+v^{k+1})
+const FAM=[
+  {name:'1/(1+x²)',y:[-0.75,1.75],sing:[[0,1,'pole'],[0,-1,'pole']],cmin:-2.2,cmax:2.2,
+   f:z=>inv([1+z[0]*z[0]-z[1]*z[1],2*z[0]*z[1]]),coef:ratCoef},
+  {name:'1/(1−x)',y:[-3,5],sing:[[1,0,'pole']],cmin:-2.2,cmax:0.92,
+   f:z=>inv([1-z[0],-z[1]]),coef:(c,N)=>{const u=inv([1-c,0]),o=[];let p=u;for(let k=0;k<=N;k++){o.push(p);p=mul(p,u);}return o;}},
+  {name:'arctan x',y:[-2,2],sing:[[0,1,'branch point'],[0,-1,'branch point']],cmin:-2.2,cmax:2.2,
+   f:z=>{const L=clog(div([1-z[1],z[0]],[1+z[1],-z[0]]));return[L[1]/2,-L[0]/2];},
+   coef:(c,N)=>{const b=ratCoef(c,N),o=[[Math.atan(c),0]];for(let k=1;k<=N;k++)o.push([b[k-1][0]/k,b[k-1][1]/k]);return o;}},
+  {name:'eˣ',y:[-2,13],sing:[],cmin:-2.2,cmax:2.2,
+   f:cexp,coef:(c,N)=>{const o=[];let t=Math.exp(c);for(let k=0;k<=N;k++){o.push([t,0]);t/=k+1;}return o;}}];
+let fi=0,c=0,N=12,view='err',pending=false,anim=null,drag=false,A=[];
+const F=()=>FAM[fi];
+function radius(){const s=F().sing;return s.length?Math.min(...s.map(([x,y])=>Math.hypot(x-c,y))):Infinity;}
+function S(z){let r=[0,0];const w=[z[0]-c,z[1]];for(let k=N;k>=0;k--){r=mul(r,w);r[0]+=A[k][0];r[1]+=A[k][1];}return r;}
+function update(){A=F().coef(c,NMAX);req();}
+
+const col=k=>getComputedStyle(document.querySelector('#probe .'+k)).color;
+function fit(el){const d=window.devicePixelRatio||1,w=el.clientWidth,h=el.clientHeight;
+  if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=Math.round(w*d);el.height=Math.round(h*d);}
+  el.getContext('2d').setTransform(d,0,0,d,0,0);return[w,h];}
+function label(ctx,t,x,y,ink,align){ctx.font='600 13px Inter,system-ui,sans-serif';ctx.textAlign=align||'left';ctx.lineWidth=4;ctx.strokeStyle=col('pz');ctx.strokeText(t,x,y);ctx.fillStyle=ink;ctx.fillText(t,x,y);}
+
+function drawR(){const[W,H]=fit(rc),[y0,y1]=F().y,P=x=>(x+XR)/(2*XR)*W,Q=y=>(y1-y)/(y1-y0)*H,ink=col('pi'),mut=col('pm'),r=radius();
+  rx.fillStyle=col('pz');rx.fillRect(0,0,W,H);
+  const a=Math.max(-XR,c-r),b=Math.min(XR,c+r);if(a<b){rx.fillStyle=col('po');rx.globalAlpha=0.14;rx.fillRect(P(a),0,P(b)-P(a),H);rx.globalAlpha=1;
+    rx.strokeStyle=col('po');rx.lineWidth=1.5;rx.setLineDash([6,4]);rx.beginPath();for(const e of[c-r,c+r])if(Math.abs(e)<XR){rx.moveTo(P(e),0);rx.lineTo(P(e),H);}rx.stroke();rx.setLineDash([]);}
+  const st=(y1-y0)>8?2:0.5;rx.strokeStyle=col('pg');rx.lineWidth=1;rx.beginPath();
+  for(let v=-2;v<=2;v++){rx.moveTo(P(v),0);rx.lineTo(P(v),H);}for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st){rx.moveTo(0,Q(v));rx.lineTo(W,Q(v));}rx.stroke();
+  rx.strokeStyle=mut;rx.lineWidth=1.5;rx.beginPath();rx.moveTo(P(0),0);rx.lineTo(P(0),H);rx.moveTo(0,Q(0));rx.lineTo(W,Q(0));rx.stroke();
+  rx.font='13px Inter,system-ui,sans-serif';rx.fillStyle=mut;rx.textAlign='center';if(W>260)for(const v of[-2,-1,1,2])rx.fillText(String(v),P(v),Q(0)+17);
+  rx.textAlign='right';for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st){if(Math.abs(v)<1e-9)continue;const Y=Q(v);if(Y>12&&Y<H-4)rx.fillText(String(+v.toFixed(1)),P(0)-6,Y+4);}
+  const plot=(g,color,w)=>{rx.save();rx.beginPath();rx.rect(0,0,W,H);rx.clip();rx.beginPath();let on=false;
+    for(let i=0;i<=600;i++){const x=-XR+2*XR*i/600,y=g(x);if(!isFinite(y)||y>y1+(y1-y0)||y<y0-(y1-y0)){on=false;continue;}on?rx.lineTo(P(x),Q(y)):rx.moveTo(P(x),Q(y));on=true;}
+    rx.lineJoin='round';rx.lineWidth=w;rx.strokeStyle=color;rx.stroke();rx.restore();};
+  plot(x=>F().f([x,0])[0],ink,3);plot(x=>S([x,0])[0],col('pu'),2.5);
+  rx.fillStyle=col('ps');rx.beginPath();rx.moveTo(P(c),Q(0)-1);rx.lineTo(P(c)-8,Q(0)+13);rx.lineTo(P(c)+8,Q(0)+13);rx.closePath();rx.fill();
+  label(rx,'c',P(c)+10,Q(0)+28,ink);
+  label(rx,'f',12,22,ink);rx.fillStyle=ink;rx.fillRect(26,17,22,3);label(rx,'partial sum S_N',56,22,ink);rx.fillStyle=col('pu');rx.fillRect(176,17,22,3);}
+
+const PC=document.createElement('canvas');PC.width=PC.height=PN;const pctx=PC.getContext('2d'),img=pctx.createImageData(PN,PN);
+function hsv(h,s,v,d,o){const i=Math.floor(h*6),f=h*6-i,p=v*(1-s),q=v*(1-f*s),t=v*(1-(1-f)*s);let r,g,b;
+  switch(i%6){case 0:r=v;g=t;b=p;break;case 1:r=q;g=v;b=p;break;case 2:r=p;g=v;b=t;break;case 3:r=p;g=q;b=v;break;case 4:r=t;g=p;b=v;break;default:r=v;g=p;b=q;}
+  d[o]=r*255;d[o+1]=g*255;d[o+2]=b*255;d[o+3]=255;}
+const G=[18,64,224],L=[238,242,255],B=[230,38,31];
+function errCol(E,d,o){const t=Math.max(0,Math.min(1,(E+6)/7)),u=t<0.55?t/0.55:(t-0.55)/0.45,a=t<0.55?G:L,b=t<0.55?L:B,fr=E-Math.floor(E),k=0.9+0.1*fr;
+  for(let j=0;j<3;j++)d[o+j]=(a[j]+(b[j]-a[j])*u)*k;d[o+3]=255;}
+function raster(){const d=img.data;let o=0;
+  for(let r=0;r<PN;r++){const y=CR-(r+0.5)/PN*2*CR;for(let q=0;q<PN;q++){const x=-CR+(q+0.5)/PN*2*CR,fz=F().f([x,y]);
+    if(view==='phase'){const m=Math.log2(Math.hypot(fz[0],fz[1])+1e-300);hsv((Math.atan2(fz[1],fz[0])/(2*Math.PI)+1)%1,0.78,0.7+0.3*(m-Math.floor(m)),d,o);}
+    else{const s=S([x,y]),e=Math.hypot(s[0]-fz[0],s[1]-fz[1]);errCol(isFinite(e)?Math.log10(e+1e-16):9,d,o);}o+=4;}}
+  pctx.putImageData(img,0,0);}
+function drawC(){const[W,H]=fit(cc),P=x=>(x+CR)/(2*CR)*W,Q=y=>(CR-y)/(2*CR)*H,ink=col('pi'),r=radius();
+  raster();cx.imageSmoothingEnabled=true;cx.drawImage(PC,0,0,W,H);
+  cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(P(0),0);cx.lineTo(P(0),H);cx.moveTo(0,Q(0));cx.lineTo(W,Q(0));cx.stroke();
+  if(isFinite(r)){cx.save();cx.setLineDash([8,5]);cx.beginPath();cx.arc(P(c),Q(0),r/CR*W/2,0,2*Math.PI);cx.lineWidth=4;cx.strokeStyle='#fff';cx.stroke();cx.lineWidth=2;cx.strokeStyle='#0b0d12';cx.stroke();cx.restore();}
+  const a=Math.max(-CR,c-r),b=Math.min(CR,c+r);cx.lineWidth=6;cx.strokeStyle='#fff';cx.beginPath();cx.moveTo(P(a),Q(0));cx.lineTo(P(b),Q(0));cx.stroke();cx.lineWidth=3;cx.strokeStyle='#00a05a';cx.stroke();
+  for(const[x,y,kind]of F().sing){const X=P(x),Y=Q(y);cx.strokeStyle='#fff';cx.lineWidth=6;cx.beginPath();cx.moveTo(X-8,Y-8);cx.lineTo(X+8,Y+8);cx.moveTo(X+8,Y-8);cx.lineTo(X-8,Y+8);cx.stroke();
+    cx.strokeStyle=RED;cx.lineWidth=3;cx.stroke();label(cx,(y?(y>0?'i':'−i'):String(x))+', '+kind,X+12,Y-10,'#0b0d12');}
+  cx.beginPath();cx.arc(P(c),Q(0),6,0,7);cx.fillStyle=col('ps');cx.fill();cx.lineWidth=2;cx.strokeStyle='#fff';cx.stroke();}
+
+const n4=v=>(v<0?'−':'')+Math.abs(v).toFixed(4);
+function readout(){const r=radius(),s=F().sing;
+  $('nval').textContent='N = '+N;$('nv').textContent=N;$('mode').textContent=view==='err'?'colour = log₁₀ |S_N − f|':'colour = arg f';
+  $('key').style.display=view==='err'?'grid':'none';
+  $('o-c').textContent=n4(c);
+  if(!s.length){$('o-s').textContent='none (entire function)';$('o-r').textContent='∞';$('o-i').textContent='all of ℝ';}
+  else{let best=s[0];for(const q of s)if(Math.hypot(q[0]-c,q[1])<Math.hypot(best[0]-c,best[1]))best=q;
+    $('o-s').textContent=(best[1]?(best[1]>0?'i':'−i'):String(best[0]))+' ('+best[2]+')';
+    $('o-r').textContent=n4(r)+(fi===0||fi===2?' = √(1 + c²)':' = |1 − c|');
+    $('o-i').textContent='('+n4(c-r)+', '+n4(c+r)+')';}
+  let h=Infinity;if(N>=1){const m=N===1?Math.hypot(...A[1]):Math.max(Math.hypot(...A[N]),Math.hypot(...A[N-1])**(N/(N-1)));h=m>0?Math.pow(m,-1/N):Infinity;}
+  $('o-h').textContent=N<1?'needs N ≥ 1':(isFinite(h)?n4(h):'∞')+(isFinite(r)?'  (tends to r)':'  (grows without bound)');}
+
+function draw(){drawR();drawC();readout();}
+function req(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;draw();});}
+function setC(x){c=Math.max(F().cmin,Math.min(F().cmax,x));update();}
+function stopAnim(){if(anim){cancelAnimationFrame(anim);anim=null;}}
+function bindDrag(el,R){const X=e=>{const b=el.getBoundingClientRect();return((e.clientX-b.left)/b.width*2-1)*R;};
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);drag=true;setC(X(e));});
+  el.addEventListener('pointermove',e=>{if(drag)setC(X(e));});
+  el.addEventListener('pointerup',()=>{drag=false;});el.addEventListener('pointercancel',()=>{drag=false;});}
+bindDrag(rc,XR);bindDrag(cc,CR);
+rc.addEventListener('keydown',e=>{const k=e.shiftKey?0.25:0.05;if(e.key==='ArrowLeft'){e.preventDefault();setC(c-k);}else if(e.key==='ArrowRight'){e.preventDefault();setC(c+k);}});
+$('nn').addEventListener('input',()=>{stopAnim();N=+$('nn').value;req();});
+$('play').addEventListener('click',()=>{stopAnim();if(matchMedia('(prefers-reduced-motion: reduce)').matches){N=NMAX;$('nn').value=N;req();return;}
+  const t0=performance.now(),tick=now=>{const u=Math.min(1,(now-t0)/6000);N=Math.round(u*NMAX);$('nn').value=N;draw();anim=u<1?requestAnimationFrame(tick):null;};anim=requestAnimationFrame(tick);});
+$('c0').addEventListener('click',()=>setC(0));
+$('fam').innerHTML=FAM.map((f,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${f.name}</button>`).join('');
+$('fam').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fi=+b.dataset.i;for(const x of $('fam').children)x.setAttribute('aria-pressed',String(x===b));setC(c);});
+$('view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;for(const x of $('view').children)x.setAttribute('aria-pressed',String(x===b));req();});
+const ro=new ResizeObserver(req);ro.observe(rc);ro.observe(cc);
+const mo=new MutationObserver(req);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',req);
+update();
+}
+</script>
+</body>
+</html>

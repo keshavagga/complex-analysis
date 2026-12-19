@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winding Proof of FTA</title>
+<meta name="claude:search" content="An interactive proof of the fundamental theorem of algebra by winding numbers. Drag the radius R of a circle in the z-plane and watch the image of the circle under a polynomial wind round 0: zero times for small R, n times for large R, jumping only when the curve passes through 0. A step chart tracks the winding number against R, a Rouché check shows when z^n dominates, and the zeros can be revealed and dragged.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an exact instrument for a complex-analysis class, companion to the root tracker
+   IDEA an engineering datasheet plate: a circle in the z-plane and its image curve under p
+   PICTURE the image curve looping round 0, its winding number large in the corner, plus a step chart against R
+   COLOUR white ground, black ink, cobalt strip and curve, pale cobalt zones, vermilion origin and zeros
+   TYPE Space Grotesk 600 for titles, Inter for text and numbers
+   LAYOUT laptop: two square planes then a readout column; 720px: planes side by side, readout below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf8);--muted:light-dark(#4a5170,#a3acd0);--strip:light-dark(#1240e0,#1838c8);--zone:light-dark(#eef2ff,#121a35);--line:light-dark(#c9d3f5,#2b3766);--grid:light-dark(#dde4fb,#1c2650);--curve:light-dark(#0a5cff,#5b8cff);--good:light-dark(#00804a,#3fd18a);--bad:light-dark(#c2261c,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.strip{background:var(--strip);color:#fff;padding-block:18px 16px}
+.strip h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}
+.strip p{margin:6px 0 0;max-width:72ch;color:#dfe6ff}
+</style>
+<header class="strip band">
+  <h1>Why every polynomial has a zero: watch the winding number</h1>
+  <p>Drag anywhere in the z-plane to set the radius R of the circle |z| = R. The right panel draws the image of that circle under p and counts how many times it winds round 0. Predict where the count changes before you reveal the zeros.</p>
+</header>
+
+<style>
+.wrap{display:grid;gap:20px;padding-block:20px 8px;max-width:1400px;margin:0 auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 330px;align-items:start}
+.pl{margin:0}
+.pl figcaption{font-weight:600;font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pl figcaption span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.sq{position:relative;aspect-ratio:1;width:100%;border:1px solid var(--line);background:var(--zone)}
+.sq canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#zc{cursor:crosshair}
+#zc:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(17em,1fr))}}
+@media(max-width:600px){.wrap{grid-template-columns:minmax(0,1fr)}.sq{max-width:min(100%,44svh);margin:0 auto}}
+</style>
+<main class="band">
+<div class="wrap">
+  <figure class="pl">
+    <figcaption>Input plane (z) <span id="rval"></span></figcaption>
+    <div class="sq"><canvas id="zc" tabindex="0" aria-label="Input plane. Drag to set the radius of the circle; arrow keys change it."></canvas></div>
+  </figure>
+  <figure class="pl">
+    <figcaption>Image of the circle under p <span id="scl"></span></figcaption>
+    <div class="sq"><canvas id="wc" aria-label="Image of the circle under the polynomial, with its winding number round 0"></canvas></div>
+  </figure>
+
+<style>
+.side{display:grid;gap:14px;font-size:15px}
+.box{background:var(--zone);border:1px solid var(--line);padding:14px}
+.box h2{font-size:17px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--strip);border-color:var(--strip);color:#fff}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+.rng{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:12px}
+.rng input{width:100%;accent-color:var(--strip);height:28px}
+.rng output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chk{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--strip);flex:none}
+.btn{margin-top:8px}
+#poly{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:0 0 6px}
+#status p{margin:6px 0 0}
+#status b{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;display:block}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.chart{position:relative;height:170px;margin-top:4px}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+</style>
+  <aside class="side">
+    <div class="box">
+      <h2>Polynomial p</h2>
+      <div class="seg" id="pre"></div>
+      <div class="rng"><label for="rr">Radius R</label><input type="range" id="rr" min="0" max="1000" value="200"><output id="rv"></output></div>
+      <button class="btn" id="sweep" type="button">Sweep R from small to large</button>
+      <label class="chk"><input type="checkbox" id="reveal"> Reveal the zeros (then drag them)</label>
+    </div>
+    <div class="box" id="status" aria-live="polite"></div>
+    <div class="box">
+      <h2>Winding number against R</h2>
+      <div class="chart"><canvas id="sc" aria-label="Step chart of winding number against radius"></canvas></div>
+    </div>
+  </aside>
+</div>
+</main>
+
+<style>
+.notes{padding-block:8px 36px;max-width:1400px;margin:0 auto}
+.notes h2{font-size:22px;margin:12px 0 8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px 28px}
+.cols p{margin:0;max-width:70ch}
+</style>
+<section class="band notes">
+  <h2>The proof, in four steps</h2>
+  <div class="cols">
+    <p><strong>1. Small circles wind zero times.</strong> If p(0) ≠ 0, then for tiny R the image of |z| = R is a small loop huddled near p(0), well away from 0. Its winding number round 0 is 0.</p>
+    <p><strong>2. Large circles wind n times.</strong> For large R, p(z) = zⁿ(1 + small), so the image follows zⁿ, which goes n times round 0. The Rouché check turns green once |p(z) − zⁿ| &lt; |zⁿ| on the whole circle.</p>
+    <p><strong>3. The count can only jump through 0.</strong> The winding number is an integer that varies continuously with R as long as the curve avoids 0, so it is constant except at radii where the curve passes through 0, that is, where p has a zero on the circle.</p>
+    <p><strong>4. So p has zeros.</strong> Going from 0 to n, the count must jump, so p vanishes somewhere. Each jump equals the number of zeros on that circle, so there are n in total. Reveal the zeros: the steps sit exactly at their moduli.</p>
+  </div>
+</section>
+
+<span id="probe" style="position:absolute;width:0;height:0;overflow:hidden"><i class="pi" style="color:var(--ink)"></i><i class="pm" style="color:var(--muted)"></i><i class="pg" style="color:var(--grid)"></i><i class="pz" style="color:var(--zone)"></i><i class="ps" style="color:var(--strip)"></i><i class="pc" style="color:var(--curve)"></i><i class="pd" style="color:var(--good)"></i></span>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const zc=$('zc'),wc=$('wc'),sc=$('sc'),zx=zc.getContext('2d'),wx=wc.getContext('2d'),sx=sc.getContext('2d');
+const TAU=2*Math.PI,RED='#e6261f',ZR=3,RMIN=0.02,RMAX=2.95,M=900;
+const PRE=[
+  ['z³ − 2z + 2',{coef:[[2,0],[-2,0],[0,0],[1,0]]}],
+  ['z⁵ − z + 1',{coef:[[1,0],[-1,0],[0,0],[0,0],[0,0],[1,0]]}],
+  ['z⁴ + 1',{coef:[[1,0],[0,0],[0,0],[0,0],[1,0]]}],
+  ['Quartic, zeros spread out',{roots:[[0.35,0.25],[-1.1,0.5],[1.5,-0.8],[-0.3,-2.2]]}],
+  ['Double zero',{roots:[[0.8,0.8],[0.8,0.8],[-1.6,0.3]]}]];
+let roots=[],coef=[],R=0.4,pending=false,anim=null,dragRoot=-1,steps=[];
+const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+function fromRoots(rs){let c=[[1,0]];for(const r of rs){const n=Array(c.length+1).fill(0).map(()=>[0,0]);
+  for(let k=0;k<c.length;k++){n[k+1][0]+=c[k][0];n[k+1][1]+=c[k][1];const t=mul(c[k],r);n[k][0]-=t[0];n[k][1]-=t[1];}c=n;}return c;}
+function pval(z){let r=[0,0];for(let k=coef.length-1;k>=0;k--){r=mul(r,z);r[0]+=coef[k][0];r[1]+=coef[k][1];}return r;}
+function findRoots(){const n=coef.length-1,xr=[];let g=[1,0];for(let k=0;k<n;k++){xr.push(g.slice());g=mul(g,[0.4,0.9]);}
+  for(let it=0;it<1000;it++){let mx=0;for(let i=0;i<n;i++){const p=pval(xr[i]);let d=[1,0];for(let j=0;j<n;j++)if(j!==i)d=mul(d,[xr[i][0]-xr[j][0],xr[i][1]-xr[j][1]]);
+    const den=d[0]*d[0]+d[1]*d[1];if(!den)continue;const s=[(p[0]*d[0]+p[1]*d[1])/den,(p[1]*d[0]-p[0]*d[1])/den];xr[i][0]-=s[0];xr[i][1]-=s[1];mx=Math.max(mx,Math.abs(s[0])+Math.abs(s[1]));}
+    if(mx<1e-14)break;}return xr;}
+function curve(r){const pts=[];for(let k=0;k<=M;k++){const a=TAU*k/M;pts.push(pval([r*Math.cos(a),r*Math.sin(a)]));}return pts;}
+const inc=(a,b)=>Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1]);
+// angle swept between two samples; refine where the curve turns fast (it passes close to 0)
+function arc(r,t0,t1,p0,p1,depth){const d=inc(p0,p1);if(Math.abs(d)<0.4||depth>7)return d;let s=0,prev=p0;
+  for(let j=1;j<=8;j++){const ta=t0+(t1-t0)*(j-1)/8,tb=t0+(t1-t0)*j/8,p=j===8?p1:pval([r*Math.cos(tb),r*Math.sin(tb)]);s+=arc(r,ta,tb,prev,p,depth+1);prev=p;}return s;}
+function wind(r,pts){let w=0;for(let k=1;k<pts.length;k++)w+=arc(r,TAU*(k-1)/M,TAU*k/M,pts[k-1],pts[k],0);return Math.round(w/TAU);}
+function computeSteps(){steps=[];for(let i=0;i<=260;i++){const r=RMIN*Math.pow(RMAX/RMIN,i/260);steps.push([r,wind(r,curve(r))]);}}
+function setPoly(p){if(p.coef){coef=p.coef.map(c=>c.slice());roots=findRoots();}else{roots=p.roots.map(r=>r.slice());coef=fromRoots(roots);}computeSteps();req();}
+
+const col=c=>getComputedStyle(document.querySelector('#probe .'+c)).color;
+function fit(c){const d=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}
+  c.getContext('2d').setTransform(d,0,0,d,0,0);return[w,h];}
+function label(ctx,t,x,y,ink,font,align){ctx.font=font||'600 13px Inter,system-ui,sans-serif';ctx.textAlign=align||'left';ctx.lineWidth=4;ctx.strokeStyle=col('pz');ctx.strokeText(t,x,y);ctx.fillStyle=ink;ctx.fillText(t,x,y);}
+function cross(ctx,X,Y){ctx.strokeStyle=RED;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X-7,Y-7);ctx.lineTo(X+7,Y+7);ctx.moveTo(X+7,Y-7);ctx.lineTo(X-7,Y+7);ctx.stroke();}
+const reveal=()=>$('reveal').checked;
+
+function drawZ(){const[W,H]=fit(zc),P=x=>(x+ZR)/(2*ZR)*W,Q=y=>(ZR-y)/(2*ZR)*H,ink=col('pi'),mut=col('pm'),cc=col('pc');
+  zx.fillStyle=col('pz');zx.fillRect(0,0,W,H);
+  zx.strokeStyle=col('pg');zx.lineWidth=1;zx.beginPath();for(let v=-2;v<=2;v++){zx.moveTo(P(v),0);zx.lineTo(P(v),H);zx.moveTo(0,Q(v));zx.lineTo(W,Q(v));}zx.stroke();
+  zx.strokeStyle=mut;zx.lineWidth=1.5;zx.beginPath();zx.moveTo(P(0),0);zx.lineTo(P(0),H);zx.moveTo(0,Q(0));zx.lineTo(W,Q(0));zx.stroke();
+  zx.font='13px Inter,system-ui,sans-serif';zx.fillStyle=mut;zx.textAlign='center';if(W>260)for(const v of[-2,-1,1,2])zx.fillText(String(v),P(v),Q(0)+17);
+  const pr=R/ZR*W/2;zx.beginPath();zx.arc(P(0),Q(0),pr,0,TAU);zx.lineWidth=3;zx.strokeStyle=cc;zx.stroke();
+  zx.beginPath();zx.arc(P(R),Q(0),6,0,7);zx.fillStyle=cc;zx.fill();zx.lineWidth=2;zx.strokeStyle='#fff';zx.stroke();
+  label(zx,'|z| = '+R.toFixed(3),P(0)+pr*0.72+8,Q(0)-pr*0.72-8,ink);
+  if(reveal())roots.forEach(([x,y],i)=>{const X=P(x),Y=Q(y);zx.beginPath();zx.arc(X,Y,9,0,7);zx.fillStyle='#fff';zx.fill();zx.lineWidth=3;zx.strokeStyle=RED;zx.stroke();
+    zx.fillStyle='#0b0d12';zx.font='600 12px Inter,system-ui,sans-serif';zx.textAlign='center';zx.fillText(String(i+1),X,Y+4);});}
+
+let RD={};
+function drawW(){const[W,H]=fit(wc),ink=col('pi'),mut=col('pm'),cc=col('pc'),pts=curve(R);
+  let x0=0,x1=0,y0=0,y1=0;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const cx=(x0+x1)/2,cy=(y0+y1)/2,hw=Math.max(x1-x0,y1-y0,1e-9)*0.58,P=x=>W/2+(x-cx)/hw*W/2,Q=y=>H/2-(y-cy)/hw*H/2;
+  wx.fillStyle=col('pz');wx.fillRect(0,0,W,H);
+  wx.strokeStyle=col('pg');wx.lineWidth=1.5;wx.beginPath();wx.moveTo(P(0),0);wx.lineTo(P(0),H);wx.moveTo(0,Q(0));wx.lineTo(W,Q(0));wx.stroke();
+  wx.lineJoin='round';wx.beginPath();pts.forEach(([x,y],k)=>k?wx.lineTo(P(x),Q(y)):wx.moveTo(P(x),Q(y)));wx.lineWidth=2.5;wx.strokeStyle=cc;wx.stroke();
+  for(let k=1;k<6;k++){const i=Math.round(k*M/6),a=pts[i-2],b=pts[i+2],X=P(b[0]),Y=Q(b[1]),ang=Math.atan2(Q(b[1])-Q(a[1]),P(b[0])-P(a[0]));
+    wx.fillStyle=cc;wx.beginPath();wx.moveTo(X+7*Math.cos(ang),Y+7*Math.sin(ang));wx.lineTo(X-7*Math.cos(ang-0.5),Y-7*Math.sin(ang-0.5));wx.lineTo(X-7*Math.cos(ang+0.5),Y-7*Math.sin(ang+0.5));wx.closePath();wx.fill();}
+  wx.beginPath();wx.arc(P(pts[0][0]),Q(pts[0][1]),5,0,7);wx.fillStyle=cc;wx.fill();label(wx,'p(R)',P(pts[0][0])+8,Q(pts[0][1])+16,ink);
+  cross(wx,P(0),Q(0));label(wx,'0',P(0)+10,Q(0)-10,ink);
+  const w=wind(R,pts);label(wx,'winds '+w+' time'+(Math.abs(w)===1?'':'s'),12,34,ink,'600 24px "Space Grotesk",Inter,sans-serif');
+  let mn=Infinity,mx=0,dom=0;const n=coef.length-1;
+  pts.forEach(([x,y],k)=>{const a=TAU*k/M,m=Math.hypot(x,y);mn=Math.min(mn,m);mx=Math.max(mx,m);
+    let zn=[1,0];const z=[R*Math.cos(a),R*Math.sin(a)];for(let j=0;j<n;j++)zn=mul(zn,z);dom=Math.max(dom,Math.hypot(x-zn[0],y-zn[1]));});
+  RD={w,near:mn<0.004*mx,dom:dom<Math.pow(R,n),n,hw};}
+
+function drawS(){const[W,H]=fit(sc),ink=col('pi'),mut=col('pm'),cc=col('pc'),n=coef.length-1,ml=30,mb=24,mt=8,mr=10;
+  const X=r=>ml+(Math.log(r/RMIN)/Math.log(RMAX/RMIN))*(W-ml-mr),wmin=Math.min(0,...steps.map(s=>s[1])),wmax=Math.max(n,...steps.map(s=>s[1])),Y=w=>mt+(wmax-w)/(wmax-wmin||1)*(H-mt-mb);
+  sx.fillStyle=col('pz');sx.fillRect(0,0,W,H);
+  sx.font='13px Inter,system-ui,sans-serif';sx.fillStyle=mut;sx.textAlign='right';sx.strokeStyle=col('pg');sx.lineWidth=1;
+  for(let w=wmin;w<=wmax;w++){sx.beginPath();sx.moveTo(ml,Y(w));sx.lineTo(W-mr,Y(w));sx.stroke();if(wmax-wmin<=8||w%2===0)sx.fillText(String(w),ml-6,Y(w)+4);}
+  sx.textAlign='center';for(const r of[0.1,0.3,1,3])if(r<=RMAX)sx.fillText(String(r),X(r),H-6);
+  if(reveal()){sx.strokeStyle=RED;sx.lineWidth=2;for(const[x,y]of roots){const m=Math.hypot(x,y);if(m<RMIN||m>RMAX)continue;sx.beginPath();sx.moveTo(X(m),H-mb);sx.lineTo(X(m),H-mb-8);sx.stroke();}}
+  sx.beginPath();steps.forEach(([r,w],k)=>{if(!k)sx.moveTo(X(r),Y(w));else{sx.lineTo(X(r),Y(steps[k-1][1]));sx.lineTo(X(r),Y(w));}});sx.lineWidth=2.5;sx.strokeStyle=cc;sx.stroke();
+  sx.strokeStyle=ink;sx.lineWidth=1.5;sx.setLineDash([4,3]);sx.beginPath();sx.moveTo(X(R),mt);sx.lineTo(X(R),H-mb);sx.stroke();sx.setLineDash([]);}
+
+const f2=v=>{const a=Math.abs(v)<5e-3?0:v;return(+a.toFixed(2)).toString().replace('-','−');};
+function polyText(){const n=coef.length-1,parts=[];
+  for(let k=n;k>=0;k--){const[a,b]=coef[k];if(Math.abs(a)<5e-3&&Math.abs(b)<5e-3)continue;
+    const mono=k===0?'':k===1?'z':'z'+String(k).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('');
+    let c;if(Math.abs(b)<5e-3){const one=Math.abs(Math.abs(a)-1)<5e-3&&k>0;c=(a<0?'− ':'+ ')+(one?'':f2(Math.abs(a)));}
+    else c='+ ('+f2(a)+(b<0?' − ':' + ')+f2(Math.abs(b))+'i)';
+    parts.push(c+mono);}
+  return'p(z) = '+parts.join(' ').replace(/^\+ /,'').replace(/^− /,'−');}
+function readout(){$('rval').textContent='R = '+R.toFixed(3);$('rv').textContent=R.toFixed(3);
+  $('scl').textContent='view half-width '+RD.hw.toPrecision(3);
+  const inside=roots.filter(([x,y])=>Math.hypot(x,y)<R).length;
+  let h=`<h2>At this radius</h2><p id="poly">${polyText()}</p><b>Winding number ${RD.w}</b>`;
+  h+=RD.near?'<p class="bad">The curve is passing through 0: p has a zero on this circle, and the count is about to change.</p>':'';
+  h+=RD.dom?`<p class="good">Rouché check: |p − zⁿ| &lt; |zⁿ| on this circle, so p winds like zⁿ, exactly ${RD.n} times.</p>`:`<p>Rouché check: zⁿ does not yet dominate on this circle.</p>`;
+  h+=reveal()?`<p>Zeros inside |z| &lt; R: ${inside} (with multiplicity).</p>`:'<p>Zeros hidden. Predict how many lie inside, then reveal them.</p>';
+  $('status').innerHTML=h;}
+
+function draw(){drawZ();drawW();drawS();readout();}
+function req(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;draw();});}
+const rFromV=v=>RMIN*Math.pow(RMAX/RMIN,v/1000),vFromR=r=>1000*Math.log(r/RMIN)/Math.log(RMAX/RMIN);
+function setR(r){R=Math.max(RMIN,Math.min(RMAX,r));$('rr').value=vFromR(R);}
+function stopAnim(){if(anim){cancelAnimationFrame(anim);anim=null;}}
+function evtZ(e){const b=zc.getBoundingClientRect();return[((e.clientX-b.left)/b.width*2-1)*ZR,(1-(e.clientY-b.top)/b.height*2)*ZR];}
+zc.addEventListener('pointerdown',e=>{stopAnim();zc.setPointerCapture(e.pointerId);const z=evtZ(e),tol=14/zc.clientWidth*2*ZR;dragRoot=-1;
+  if(reveal())roots.forEach(([x,y],i)=>{if(dragRoot<0&&Math.hypot(x-z[0],y-z[1])<tol)dragRoot=i;});
+  if(dragRoot<0)setR(Math.hypot(...z));req();});
+zc.addEventListener('pointermove',e=>{if(!e.buttons)return;const z=evtZ(e);
+  if(dragRoot>=0){const m=Math.hypot(...z),s=m>2.8?2.8/m:1;roots[dragRoot]=[z[0]*s,z[1]*s];coef=fromRoots(roots);computeSteps();for(const b of $('pre').children)b.setAttribute('aria-pressed','false');}
+  else setR(Math.hypot(...z));req();});
+zc.addEventListener('pointerup',()=>{dragRoot=-1;});
+zc.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown'&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();stopAnim();
+  const f=(e.key==='ArrowUp'||e.key==='ArrowRight')?(e.shiftKey?1.2:1.02):(e.shiftKey?1/1.2:1/1.02);setR(R*f);req();});
+$('rr').addEventListener('input',()=>{stopAnim();R=rFromV(+$('rr').value);req();});
+$('reveal').addEventListener('change',req);
+$('sweep').addEventListener('click',()=>{stopAnim();if(matchMedia('(prefers-reduced-motion: reduce)').matches){setR(RMAX);req();return;}
+  const t0=performance.now(),tick=now=>{const u=Math.min(1,(now-t0)/6000);setR(RMIN*Math.pow(RMAX/RMIN,u));draw();anim=u<1?requestAnimationFrame(tick):null;};anim=requestAnimationFrame(tick);});
+$('pre').innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${p[0]}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const c of $('pre').children)c.setAttribute('aria-pressed',String(c===b));setPoly(PRE[+b.dataset.i][1]);});
+const ro=new ResizeObserver(req);ro.observe(zc);ro.observe(wc);ro.observe(sc);
+const mo=new MutationObserver(req);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',req);
+setR(0.4);setPoly(PRE[0][1]);
+}
+</script>
+</body>
+</html>

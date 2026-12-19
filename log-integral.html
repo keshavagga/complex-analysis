@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logarithm Path Integral</title>
+<meta name="claude:search" content="An interactive complex-analysis tool for the path integral of 1/w from 1 to z. Drag z around the punctured plane and watch the value of the integral along your actual path move in a second plane, which is divided into bands for the branches of the logarithm. Loops around the pole add 2πi; presets show circles, a loop that misses the pole and a logarithmic spiral that becomes a straight line.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an exact instrument for a complex-analysis class, companion to the root tracker
+   IDEA an engineering datasheet plate: input plane on the left, the integral's plane on the right
+   PICTURE your path in the punctured z-plane, and its integral climbing through the bands (sheets) of log
+   COLOUR white ground, black ink, cobalt strip and path, pale cobalt zones, vermilion pole; amber and green for the polar grid
+   TYPE Space Grotesk 600 for titles, Inter for text and numbers
+   LAYOUT laptop: two 4:5 planes then a readout column; 720px: planes side by side, readout below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf8);--muted:light-dark(#4a5170,#a3acd0);--strip:light-dark(#1240e0,#1838c8);--zone:light-dark(#eef2ff,#121a35);--line:light-dark(#c9d3f5,#2b3766);--grid:light-dark(#dde4fb,#1c2650);--path:light-dark(#0a5cff,#5b8cff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.strip{background:var(--strip);color:#fff;padding-block:18px 16px}
+.strip h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}
+.strip p{margin:6px 0 0;max-width:72ch;color:#dfe6ff}
+</style>
+<header class="strip band">
+  <h1>The integral of dw/w from 1 to z, along your path</h1>
+  <p>Press and drag in the z-plane. The path starts at 1 and keeps growing as you move; the right-hand plane shows the integral along exactly that path. Circle the pole at 0 and watch the value climb into the next band.</p>
+</header>
+
+<style>
+.wrap{display:grid;gap:20px;padding-block:20px 8px;max-width:1400px;margin:0 auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 320px;align-items:start}
+.pl{margin:0}
+.pl figcaption{font-weight:600;font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pl figcaption span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.sq{position:relative;aspect-ratio:4/5;width:100%;border:1px solid var(--line);background:var(--zone)}
+.sq canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#zc{cursor:crosshair}
+#zc:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(17em,1fr))}}
+@media(max-width:600px){.wrap{grid-template-columns:minmax(0,1fr)}.sq{max-width:min(100%,36svh);margin:0 auto}}
+</style>
+<main class="band">
+<div class="wrap">
+  <figure class="pl">
+    <figcaption>Input plane (z) <span id="zval">z = 1</span></figcaption>
+    <div class="sq"><canvas id="zc" tabindex="0" aria-label="Input plane. Drag to move z along a path from 1; arrow keys nudge z."></canvas></div>
+  </figure>
+  <figure class="pl">
+    <figcaption>Value of the integral <span id="ival">0</span></figcaption>
+    <div class="sq"><canvas id="wc" aria-label="Output plane showing the value of the integral along the path"></canvas></div>
+  </figure>
+
+<style>
+.side{display:grid;gap:14px;font-size:15px}
+.box{background:var(--zone);border:1px solid var(--line);padding:14px}
+.box h2{font-size:17px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button:hover,.btn:hover{border-color:var(--strip)}
+.seg button:focus-visible,.btn:focus-visible,.chk input:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+.btn{margin-top:10px}
+.chk{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--strip);flex:none}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--muted);white-space:nowrap}
+.kv dd{margin:0;white-space:nowrap;overflow-x:auto}
+#say{margin:10px 0 0}
+#say b{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px}
+</style>
+  <aside class="side">
+    <div class="box">
+      <h2>Try a path</h2>
+      <div class="seg" id="pre"></div>
+      <label class="chk"><input type="checkbox" id="polar" checked> Polar grid and its image</label>
+      <button class="btn" id="reset" type="button">Back to z = 1, clear path</button>
+    </div>
+    <div class="box" aria-live="polite">
+      <h2>Readout</h2>
+      <dl class="kv">
+        <dt>z</dt><dd id="o-z"></dd>
+        <dt>∫ along path</dt><dd id="o-i"></dd>
+        <dt>Principal Log z</dt><dd id="o-l"></dd>
+        <dt>e<sup>∫</sup></dt><dd id="o-e"></dd>
+      </dl>
+      <p id="say"></p>
+    </div>
+  </aside>
+</div>
+</main>
+
+<style>
+.notes{padding-block:8px 36px;max-width:1400px;margin:0 auto}
+.notes h2{font-size:22px;margin:12px 0 8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px 28px}
+.cols p{margin:0;max-width:70ch}
+</style>
+<section class="band notes">
+  <h2>What to look for</h2>
+  <div class="cols">
+    <p><strong>What is computed.</strong> Your path is a chain of short straight segments, and over a segment from a to b that misses 0 the integral is exactly Log(b/a). Adding these up gives ln|z| + i·(total angle turned since 1). The real part depends only on where you are; the imaginary part remembers how you got there.</p>
+    <p><strong>Loops and the residue.</strong> Going once anticlockwise round 0 adds 2πi, because the residue of 1/w at 0 is 1. Clockwise subtracts 2πi. A loop that does not enclose 0 adds nothing, by Cauchy's theorem. The integral depends on the path only through its winding number, an element of π<sub>1</sub>(ℂ∖{0}) = ℤ.</p>
+    <p><strong>The many values of log.</strong> The hollow dots are all the values Log z + 2πik. The bands are the sheets of the Riemann surface of log, a helix cut open and laid flat. Your path picks one dot; each time it crosses the dashed negative real axis, the principal cut, it moves up or down one band.</p>
+    <p><strong>A conformal map.</strong> e<sup>∫</sup> = z always, so the integral is a branch of log. It is conformal: with the polar grid on, circles |z| = r become vertical lines Re = ln r and rays become horizontal lines. Try the logarithmic spiral preset: it comes out as a straight line.</p>
+  </div>
+</section>
+
+<span id="probe" style="position:absolute;width:0;height:0;overflow:hidden"><i class="pi" style="color:var(--ink)"></i><i class="pm" style="color:var(--muted)"></i><i class="pg" style="color:var(--grid)"></i><i class="pz" style="color:var(--zone)"></i><i class="ps" style="color:var(--strip)"></i><i class="pp" style="color:var(--path)"></i></span>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const zc=$('zc'),wc=$('wc'),zx=zc.getContext('2d'),wx=wc.getContext('2d');
+const TAU=2*Math.PI,PI=Math.PI,ZX=2.5,WX0=-4.6,WX1=1.8,AMBER='#d89400',GREEN='#00a05a',RED='#e6261f';
+let z=[1,0],I=[0,0],zPath=[[1,0]],wPath=[[0,0]],cy=0,drag=false,anim=null,pending=false;
+
+// exact integral of dw/w over the straight segment a -> b (segment misses 0): Log(b/a)
+function seg(a,b){const cr=a[0]*b[1]-a[1]*b[0],dt=a[0]*b[0]+a[1]*b[1];
+  return[Math.log(Math.hypot(b[0],b[1])/Math.hypot(a[0],a[1])),Math.atan2(cr,dt)];}
+function step(b){const d=seg(z,b);I=[I[0]+d[0],I[1]+d[1]];z=b;
+  const L=zPath[zPath.length-1];
+  if(Math.hypot(L[0]-z[0],L[1]-z[1])>0.004){zPath.push(z.slice());wPath.push(I.slice());if(zPath.length>30000){zPath.shift();wPath.shift();}}
+  if(I[1]>cy+2.6)cy=I[1]-2.6;if(I[1]<cy-2.6)cy=I[1]+2.6;}
+function goTo(b){let x=b[0],y=b[1];const r=Math.hypot(x,y);
+  if(r<1e-4){if(r===0){x=1e-4;y=0;}else{x*=1e-4/r;y*=1e-4/r;}}
+  const a=z,cr=a[0]*y-a[1]*x,dt=a[0]*x+a[1]*y;
+  if(Math.abs(cr)<1e-12&&dt<0)step([-a[1]*1e-3,a[0]*1e-3]);// straight through the pole: pass it on the left
+  step([x,y]);}
+function reset(){z=[1,0];I=[0,0];zPath=[[1,0]];wPath=[[0,0]];cy=0;}
+
+const PRE=[
+  ['Once round 0 ↺',s=>[Math.cos(TAU*s),Math.sin(TAU*s)]],
+  ['Twice round 0',s=>[Math.cos(2*TAU*s),Math.sin(2*TAU*s)]],
+  ['Once clockwise ↻',s=>[Math.cos(TAU*s),-Math.sin(TAU*s)]],
+  ['Loop that misses 0',s=>[1.6-0.6*Math.cos(TAU*s),-0.6*Math.sin(TAU*s)]],
+  ['Out to e',s=>[1+(Math.E-1)*s,0]],
+  ['Logarithmic spiral',s=>{const t=2.5*PI*s,r=Math.exp(0.1*t);return[r*Math.cos(t),r*Math.sin(t)];}]];
+function stopAnim(){if(anim){cancelAnimationFrame(anim);anim=null;}}
+function runPreset(k){stopAnim();reset();const f=PRE[k][1],N=600;let i=1;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){for(;i<=N;i++)goTo(f(i/N));req();return;}
+  const t0=performance.now(),dur=2400;
+  const tick=now=>{const target=Math.min(N,Math.floor((now-t0)/dur*N));for(;i<=target;i++)goTo(f(i/N));draw();
+    anim=i<=N?requestAnimationFrame(tick):null;};
+  anim=requestAnimationFrame(tick);}
+
+function evtZ(e){const r=zc.getBoundingClientRect(),ZY=ZX*r.height/r.width;
+  return[((e.clientX-r.left)/r.width*2-1)*ZX,(1-(e.clientY-r.top)/r.height*2)*ZY];}
+zc.addEventListener('pointerdown',e=>{stopAnim();zc.setPointerCapture(e.pointerId);drag=true;goTo(evtZ(e));req();});
+zc.addEventListener('pointermove',e=>{if(!drag)return;goTo(evtZ(e));req();});
+zc.addEventListener('pointerup',()=>{drag=false;});zc.addEventListener('pointercancel',()=>{drag=false;});
+zc.addEventListener('keydown',e=>{const s=e.shiftKey?0.25:0.05;let d;
+  if(e.key==='ArrowLeft')d=[-s,0];else if(e.key==='ArrowRight')d=[s,0];else if(e.key==='ArrowUp')d=[0,s];else if(e.key==='ArrowDown')d=[0,-s];else return;
+  e.preventDefault();stopAnim();goTo([z[0]+d[0],z[1]+d[1]]);req();});
+
+const col=c=>getComputedStyle(document.querySelector('#probe .'+c)).color;
+function fit(c){const d=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}
+  c.getContext('2d').setTransform(d,0,0,d,0,0);return[w,h];}
+function polyline(ctx,pts,P,Q,c){if(pts.length<2)return;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+  pts.forEach(([x,y],k)=>k?ctx.lineTo(P(x),Q(y)):ctx.moveTo(P(x),Q(y)));
+  ctx.strokeStyle=col('pz');ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.stroke();}
+function dot(ctx,X,Y,fill,label,ink){ctx.beginPath();ctx.arc(X,Y,8,0,7);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke();
+  ctx.font='600 14px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.lineWidth=4;ctx.strokeStyle=col('pz');ctx.strokeText(label,X+12,Y-8);ctx.fillStyle=ink;ctx.fillText(label,X+12,Y-8);}
+const polarOn=()=>$('polar').checked;
+
+function drawZ(){const[W,H]=fit(zc),ZY=ZX*H/W,P=x=>(x+ZX)/(2*ZX)*W,Q=y=>(ZY-y)/(2*ZY)*H,ink=col('pi'),mut=col('pm');
+  zx.fillStyle=col('pz');zx.fillRect(0,0,W,H);
+  zx.strokeStyle=col('pg');zx.lineWidth=1;zx.beginPath();
+  for(let v=-2;v<=2;v++){zx.moveTo(P(v),0);zx.lineTo(P(v),H);}for(let v=-3;v<=3;v++){zx.moveTo(0,Q(v));zx.lineTo(W,Q(v));}zx.stroke();
+  zx.strokeStyle=mut;zx.lineWidth=1.5;zx.beginPath();zx.moveTo(P(0),0);zx.lineTo(P(0),H);zx.moveTo(P(0),Q(0));zx.lineTo(W,Q(0));zx.stroke();
+  zx.setLineDash([6,4]);zx.beginPath();zx.moveTo(0,Q(0));zx.lineTo(P(0),Q(0));zx.stroke();zx.setLineDash([]);
+  if(polarOn()){const s=W/(2*ZX);zx.lineWidth=1;zx.globalAlpha=0.6;
+    for(let k=-6;k<=2;k++){zx.beginPath();zx.arc(P(0),Q(0),Math.exp(k/2)*s,0,TAU);zx.strokeStyle=AMBER;zx.stroke();}
+    for(let j=0;j<12;j++){const a=j*PI/6,L=10;zx.beginPath();zx.moveTo(P(0),Q(0));zx.lineTo(P(L*Math.cos(a)),Q(L*Math.sin(a)));zx.strokeStyle=GREEN;zx.stroke();}
+    zx.globalAlpha=1;}
+  zx.font='13px Inter,system-ui,sans-serif';zx.fillStyle=mut;zx.textAlign='left';zx.fillText('principal cut',8,Q(0)-8);
+  zx.textAlign='center';if(W>260)for(const v of[-2,-1,2])zx.fillText(String(v),P(v),Q(0)+17);
+  polyline(zx,zPath,P,Q,col('pp'));
+  zx.beginPath();zx.arc(P(1),Q(0),7,0,7);zx.lineWidth=2;zx.strokeStyle=ink;zx.stroke();
+  zx.fillStyle=ink;zx.font='600 13px Inter,system-ui,sans-serif';zx.textAlign='center';zx.fillText('1',P(1),Q(0)+22);
+  const X0=P(0),Y0=Q(0);zx.strokeStyle=RED;zx.lineWidth=3;zx.beginPath();zx.moveTo(X0-7,Y0-7);zx.lineTo(X0+7,Y0+7);zx.moveTo(X0+7,Y0-7);zx.lineTo(X0-7,Y0+7);zx.stroke();
+  zx.fillStyle=ink;zx.textAlign='left';zx.fillText('pole, residue 1',X0+10,Y0+20);
+  dot(zx,P(z[0]),Q(z[1]),col('ps'),'z',ink);}
+
+function piLabel(k){if(k===0)return'0';if(k===1)return'π';if(k===-1)return'−π';return(k<0?'−':'')+Math.abs(k)+'π';}
+function drawW(){const[W,H]=fit(wc),sx=W/(WX1-WX0),YH=H/sx,y0=cy-YH/2,y1=cy+YH/2,P=x=>(x-WX0)*sx,Q=y=>(y1-y)*sx,ink=col('pi'),mut=col('pm'),strip=col('ps');
+  wx.fillStyle=col('pz');wx.fillRect(0,0,W,H);
+  const kmin=Math.floor((y0+PI)/TAU),kmax=Math.ceil((y1-PI)/TAU);
+  for(let k=kmin;k<=kmax;k++){const top=Q((2*k+1)*PI),bot=Q((2*k-1)*PI);
+    wx.globalAlpha=k===0?0.16:(k%2?0.07:0.03);wx.fillStyle=strip;wx.fillRect(0,top,W,bot-top);wx.globalAlpha=1;
+    wx.fillStyle=ink;wx.font='600 13px Inter,system-ui,sans-serif';wx.textAlign='left';
+    const ly=Math.max(top,0)+18;if(ly<bot-6)wx.fillText(k===0?'sheet k = 0 (principal)':'sheet k = '+k,8,ly);}
+  wx.strokeStyle=col('pg');wx.lineWidth=1;wx.beginPath();for(let v=-4;v<=1;v++){wx.moveTo(P(v),0);wx.lineTo(P(v),H);}wx.stroke();
+  if(polarOn()){wx.lineWidth=1;wx.globalAlpha=0.6;wx.strokeStyle=AMBER;wx.beginPath();for(let k=-6;k<=2;k++){wx.moveTo(P(k/2),0);wx.lineTo(P(k/2),H);}wx.stroke();
+    wx.strokeStyle=GREEN;wx.beginPath();for(let j=Math.ceil(y0/(PI/6));j*PI/6<=y1;j++){const Y=Q(j*PI/6);wx.moveTo(0,Y);wx.lineTo(W,Y);}wx.stroke();wx.globalAlpha=1;}
+  wx.strokeStyle=mut;wx.lineWidth=1.5;wx.beginPath();wx.moveTo(P(0),0);wx.lineTo(P(0),H);if(y0<0&&y1>0){wx.moveTo(0,Q(0));wx.lineTo(W,Q(0));}wx.stroke();
+  wx.setLineDash([6,4]);wx.beginPath();for(let k=kmin-1;k<=kmax;k++){const Y=Q((2*k+1)*PI);wx.moveTo(0,Y);wx.lineTo(W,Y);}wx.stroke();wx.setLineDash([]);
+  wx.font='13px Inter,system-ui,sans-serif';wx.fillStyle=mut;wx.textAlign='right';
+  for(let k=Math.ceil(y0/PI);k*PI<=y1;k++){const Y=Q(k*PI);if(Y>14&&Y<H-6){wx.lineWidth=4;wx.strokeStyle=col('pz');wx.strokeText(piLabel(k),W-6,Y-4);wx.fillText(piLabel(k),W-6,Y-4);}}
+  wx.textAlign='center';if(W>260)for(const v of[-4,-3,-2,-1,1]){wx.fillText(String(v),P(v),H-8);}
+  wx.textAlign='left';wx.fillText('Re = ln|z|',P(0)+6,H-8);
+  const r=Math.hypot(z[0],z[1]),lr=Math.log(r),la=Math.atan2(z[1],z[0]);
+  for(let k=Math.floor((y0-la)/TAU);k<=Math.ceil((y1-la)/TAU);k++){const Y=Q(la+TAU*k);if(Y<-10||Y>H+10)continue;
+    wx.beginPath();wx.arc(Math.max(8,P(lr)),Y,7,0,7);wx.lineWidth=2;wx.strokeStyle=ink;wx.globalAlpha=0.55;wx.stroke();wx.globalAlpha=1;}
+  polyline(wx,wPath,P,Q,col('pp'));
+  let X=P(I[0]);const clipped=X<10;if(clipped)X=10;
+  dot(wx,X,Q(I[1]),strip,clipped?'∫ (Re < −4.6)':'∫',ink);}
+
+const fmt=(a,b)=>{const z0=v=>Math.abs(v)<5e-5?0:v;a=z0(a);b=z0(b);return`${a<0?'−':''}${Math.abs(a).toFixed(4)} ${b<0?'−':'+'} ${Math.abs(b).toFixed(4)}i`;};
+function readout(){const la=Math.atan2(z[1],z[0]),lr=Math.log(Math.hypot(z[0],z[1])),k=Math.round((I[1]-la)/TAU),ex=Math.exp(I[0]);
+  $('zval').textContent='z = '+fmt(z[0],z[1]);
+  $('ival').textContent=fmt(I[0],I[1])+'  (Im = '+(I[1]/PI).toFixed(3)+'π)';
+  $('o-z').textContent=fmt(z[0],z[1]);$('o-i').textContent=fmt(I[0],I[1]);$('o-l').textContent=fmt(lr,la);
+  $('o-e').textContent=fmt(ex*Math.cos(I[1]),ex*Math.sin(I[1]));
+  const s=$('say');
+  if(k===0)s.innerHTML='<b>∫ = Log z</b><br>Net crossings of the principal cut: none, so you are on the principal sheet.';
+  else s.innerHTML=`<b>∫ = Log z ${k>0?'+':'−'} ${Math.abs(k)===1?'':Math.abs(k)+'·'}2πi</b><br>Your path has crossed the principal cut ${Math.abs(k)} time${Math.abs(k)===1?'':'s'} net, ${k>0?'anticlockwise':'clockwise'}. Each turn round the pole adds 2πi × residue, and the residue is 1.`;}
+
+function draw(){drawZ();drawW();readout();}
+function req(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;draw();});}
+
+$('pre').innerHTML=PRE.map((p,k)=>`<button type="button" data-k="${k}">${p[0]}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b)runPreset(+b.dataset.k);});
+$('polar').addEventListener('change',req);
+$('reset').addEventListener('click',()=>{stopAnim();reset();req();});
+const ro=new ResizeObserver(req);ro.observe(zc);ro.observe(wc);
+const mo=new MutationObserver(req);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',req);
+runPreset(0);
+}
+</script>
+</body>
+</html>
