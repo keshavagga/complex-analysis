@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holomorphic rigidity</title>
+<meta name="claude:search" content="An interactive picture of why holomorphic functions are rigid. Pull one point of a sheet while pins hold a patch still: a smooth sheet dents locally, a holomorphic one must move everywhere, and further with each pin. A second picture uncovers a whole function from one speck by overlapping Taylor discs. Includes a proof of the identity theorem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf8);--muted:light-dark(#4a5170,#a3acd0);--strip:light-dark(#1240e0,#1838c8);--zone:light-dark(#eef2ff,#121a35);--line:light-dark(#c9d3f5,#2b3766);--still:light-dark(#8fa3e0,#44569a);--hot:light-dark(#d6186f,#ff6fae);--pin:light-dark(#0b0d12,#ffffff);--patch:light-dark(#ffd84d,#8a6d00)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0}
+.band{padding-inline:max(4vw,16px)}.in{max-width:1080px;margin:0 auto}
+.strip{background:var(--strip);color:#fff;padding-block:18px}
+h1{font-size:clamp(30px,4.4vw,44px);text-wrap:balance}
+.strip p{margin:8px 0 0;max-width:68ch;color:#e6ebff}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;padding-top:16px}
+figure{margin:0}
+figcaption{margin-bottom:6px}figcaption b{display:block;font-size:17px}figcaption span{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+.sq{position:relative;aspect-ratio:1;max-width:min(100%,62svh);margin:0 auto;border:1px solid var(--line);background:var(--zone)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#s,#h{cursor:grab;touch-action:pan-y}#r{cursor:pointer}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;padding-block:18px 40px;align-items:end}
+label{font-weight:600}
+input{width:100%;height:44px;margin:0;accent-color:var(--strip)}
+.big{font-size:22px;color:var(--hot)}
+.ctl p{margin:6px 0 0}
+.bars{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;height:120px;align-items:end;border-bottom:1px solid var(--line)}
+.bars i{background:var(--line);min-height:3px}.bars i.on{background:var(--hot)}
+.bars i:last-child{background:repeating-linear-gradient(0deg,var(--line) 0 6px,transparent 6px 10px)}.bars i.on:last-child{background:repeating-linear-gradient(0deg,var(--hot) 0 6px,transparent 6px 10px)}
+.ax{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;font-size:13px;color:var(--muted);text-align:center}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p{background:var(--strip);border-color:var(--strip);color:#fff}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+.zone{background:var(--zone);padding-block:32px}
+.zone h2,.why h2{font-size:clamp(24px,3vw,32px);margin-bottom:10px;text-wrap:balance}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px 32px;align-items:center}
+.two p{margin:0 0 12px}.zone .sq{background:var(--bg);width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.why{padding-block:32px 44px}
+ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:22px 32px}
+h3{font-size:19px;margin-bottom:6px}
+.why p{margin:0;max-width:66ch}.why p+p{margin-top:8px}
+.m{display:block;font-size:18px;margin:8px 0;font-family:"STIX Two Text",Cambria,Georgia,serif}
+.end{margin-top:28px;padding-top:22px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:22px 32px}
+a{color:light-dark(#1240e0,#9db4ff)}sub,sup{line-height:0}
+@media(max-width:640px){.figs,.ctl,.two,ol,.end{grid-template-columns:minmax(0,1fr)}.figs .sq{max-width:min(100%,38svh)}}
+.home{color:#dfe6ff;font-size:14px;text-decoration:none;display:inline-block;margin-bottom:6px}
+.home:hover,.home:focus-visible{text-decoration:underline}
+</style>
+</head>
+<body>
+<header class="band strip"><div class="in">
+<a class="home" href="index.html">Seeing complex analysis: all pages</a>
+<h1>Holomorphic functions are rigid</h1>
+<p>Drag the pink handle. Both sheets are asked for the same thing: move this one point, and keep the yellow patch still. The smooth sheet just dents. The holomorphic sheet cannot.</p>
+</div></header>
+<main>
+<div class="band"><div class="in">
+<div class="figs">
+<figure><figcaption><b>A smooth function</b><span id="st"></span></figcaption><div class="sq"><canvas id="s" tabindex="0" role="img" aria-label="Smooth sheet. Arrow keys move the pulled point."></canvas></div></figure>
+<figure><figcaption><b>A holomorphic function</b><span id="ht"></span></figcaption><div class="sq"><canvas id="h" tabindex="0" role="img" aria-label="Holomorphic sheet. Arrow keys move the pulled point."></canvas></div></figure>
+</div>
+<p style="margin:12px 0 0;color:var(--muted);font-size:15px">Each grid point z of the unit disc is drawn at its value f(z). We start from f(z) = z, the flat sheet, and pink marks what has moved. Of all holomorphic changes that obey the pins and your pull, you see the one whose farthest-moving point moves least.</p>
+<div class="ctl">
+<div><label for="n">Pins holding the patch: <span id="no"></span></label>
+<input id="n" type="range" min="0" max="13" step="1" value="2">
+<p class="big" id="vb" aria-live="polite"></p><p id="vt"></p></div>
+<div><b>Farthest any point has to move, by number of pins</b>
+<div class="bars" id="bars" aria-hidden="true"></div><div class="ax" id="ax" aria-hidden="true"></div>
+<p style="font-size:14px;color:var(--muted)">Log scale, as a multiple of your pull. This is the least any holomorphic change can get away with.</p></div>
+</div>
+</div></div>
+
+<section class="band zone"><div class="in two">
+<div class="sq"><canvas id="r" role="img" aria-label="A function in the plane, uncovered disc by disc"></canvas></div>
+<div><h2>One speck knows the whole function</h2>
+<p>You are given a function only on a tiny disc. Colour shows the direction of its value and brightness shows the size. Everything else is blank.</p>
+<p>Tap any coloured point. Its Taylor series uses only values you already have, and it is valid out to the nearest pole, so a whole new disc is settled. Repeat from inside the new disc.</p>
+<p class="big" id="rp" aria-live="polite"></p><p id="rt"></p>
+<div class="row"><button class="p" id="nx" type="button">Add a good disc</button><button id="un" type="button">Undo</button><button id="rs" type="button">Start again</button></div>
+</div></div></section>
+
+<section class="band why"><div class="in">
+<h2>Why each pin costs so much</h2>
+<ol>
+<li><h3>Look only at the change</h3><p>Let g be the new function minus the old one. A difference of holomorphic functions is holomorphic. The pins say g(a₁) = … = g(aₙ) = 0, and your pull says g(p) = δ. Let M be the farthest any point moves, so |g| ≤ M on the unit disc.</p></li>
+<li><h3>Divide out one pin</h3><p>The function<span class="m">φ<sub>a</sub>(z) = (z − a) / (1 − āz)</span>is zero only at a, and has size exactly 1 on the rim. Since g(a) = 0, the quotient g/φ<sub>a</sub> is still holomorphic. Near the rim it is no bigger than g, so by the maximum principle it is at most M everywhere.</p></li>
+<li><h3>Divide out all of them</h3><p>Repeating this for every pin and reading off the value at p gives<span class="m">|δ| ≤ M · |φ<sub>a₁</sub>(p)| · … · |φ<sub>aₙ</sub>(p)|</span>Every factor is less than 1, so each pin forces M up. The sheet above is the best possible one: it meets this bound exactly.</p></li>
+<li><h3>Pin infinitely many points</h3><p>For pins inside the patch, the factors all stay below one fixed number less than 1. With infinitely many pins the product is 0, so δ = 0. Nothing moves, at any p. This is the <b>identity theorem</b>: two holomorphic functions that agree on a patch agree everywhere on a connected domain.</p><p>If g is not bounded on the disc, use a slightly smaller disc. To cross a larger domain, pass from disc to overlapping disc, as in the coloured picture.</p></li>
+</ol>
+<div class="end">
+<div><h3>Where a smooth function escapes</h3><p>Dividing out a pin is what fails. A smooth g can vanish at a without g/φ<sub>a</sub> being smooth, and it can be large in the middle and zero at the rim. The dent in the smooth sheet does exactly that, so no pin costs it anything.</p></div>
+<div><h3>Liouville’s theorem from one pin</h3><p>Suppose f is holomorphic on the whole plane and |f| ≤ C. Then g = f − f(0) has a pin at 0 and |g| ≤ 2C. On a disc of radius R the bound reads |g(p)| ≤ 2C·|p|/R. Let R grow: g(p) = 0, so f is constant.</p></div>
+</div>
+<p style="margin-top:24px">The local reason behind all this is on the <a href="cauchy-riemann.html">Cauchy–Riemann equations</a> page.</p>
+</div></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),P=[.3,0],Q=[-.45,0],PR=.2,V=1.6,TAU=2*Math.PI;
+const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],div=(a,b)=>{const d=b[0]**2+b[1]**2;return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]},ab=a=>Math.hypot(a[0],a[1]);
+// pins: spread over the patch, alternating sides, so few pins already look balanced
+const PIN=[[0,.6],[0,-.6],[.7,0],[-.7,0],[0,0],[.6,.6],[-.6,-.6],[.6,-.6],[-.6,.6],[0,.95],[0,-.95],[-.35,.25]].map(p=>[Q[0]+PR*p[0],Q[1]+PR*p[1]]);
+const phi=(a,z)=>div([z[0]-a[0],z[1]-a[1]],[1-a[0]*z[0]-a[1]*z[1],a[1]*z[0]-a[0]*z[1]]);
+const B=(n,z)=>{let w=[1,0];for(let i=0;i<n;i++)w=mul(w,phi(PIN[i],z));return w};
+const COST=PIN.concat(0).map((_,n)=>1/ab(B(n,P)));
+let S={n:2,d:[.16,.2],discs:[]},pend=false,col={};
+const smooth=z=>{const r=((z[0]-P[0])**2+(z[1]-P[1])**2)/.45**2,b=r<1?Math.exp(1-1/(1-r)):0;return[S.d[0]*b,S.d[1]*b]};
+const holo=()=>{if(S.n>12)return()=>[0,0];const k=div(S.d,B(S.n,P));return z=>mul(k,B(S.n,z))};
+function fit(c){const w=c.clientWidth,d=Math.min(3,devicePixelRatio||1),W=Math.round(w*d);if(c.width!==W)c.width=c.height=W;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,w);return[x,w]}
+function colours(){const e=document.createElement('i');document.body.append(e);for(const k of['still','hot','pin','patch','ink','line','bg']){e.style.color=`var(--${k})`;const q=document.createElement('canvas').getContext('2d',{willReadFrequently:true});q.fillStyle=getComputedStyle(e).color;q.fillRect(0,0,1,1);col[k]=[...q.getImageData(0,0,1,1).data].slice(0,3)}e.remove()}
+const rgb=(a,b=a,t=0)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`;
+function sheet(id,g){const[x,w]=fit($(id)),X=u=>(u+V)*w/(2*V),Y=v=>(V-v)*w/(2*V),d=ab(S.d);
+ const at=z=>{const q=g(z);return[X(z[0]+q[0]),Y(z[1]+q[1]),ab(q)]};
+ // resting outline
+ x.strokeStyle=rgb(col.line);x.setLineDash([4,4]);x.beginPath();x.arc(X(0),Y(0),w/(2*V),0,TAU);x.stroke();x.setLineDash([]);
+ // patch
+ x.fillStyle=rgb(col.patch);x.beginPath();for(let i=0;i<=72;i++){const t=i/72*TAU,p=at([Q[0]+PR*Math.cos(t),Q[1]+PR*Math.sin(t)]);x.lineTo(p[0],p[1])}x.fill();
+ const L=6,path=Array.from({length:L+1},()=>new Path2D()),N=9,seg=90;
+ const add=f=>{let a=at(f(0));for(let i=1;i<=seg;i++){const b=at(f(i/seg)),m=(a[2]+b[2])/2,k=d<1e-6||m<.004?0:Math.max(1,Math.min(L,Math.ceil(m/d*L)));if(Math.min(Math.abs(a[0]),Math.abs(b[0]))<4*w){path[k].moveTo(a[0],a[1]);path[k].lineTo(b[0],b[1])}a=b}};
+ for(let i=-N;i<=N;i++){const c=i/(N+1),h=Math.sqrt(1-c*c);add(t=>[c,h*(2*t-1)]);add(t=>[h*(2*t-1),c])}
+ for(let i=0;i<4;i++)add(t=>[Math.cos((i+t)*TAU/4),Math.sin((i+t)*TAU/4)]);
+ path.forEach((p,k)=>{x.strokeStyle=rgb(col.still,col.hot,k/L);x.lineWidth=k?1.5:1.1;x.stroke(p)});
+ x.fillStyle=rgb(col.pin);x.strokeStyle=rgb(col.patch);x.lineWidth=1.5;
+ if(S.n>12){x.strokeStyle=rgb(col.pin);x.lineWidth=2.5;x.beginPath();x.arc(X(Q[0]),Y(Q[1]),PR*w/(2*V),0,TAU);x.stroke()}
+ else for(let i=0;i<S.n;i++){x.beginPath();x.arc(X(PIN[i][0]),Y(PIN[i][1]),3.6,0,TAU);x.fill();x.stroke()}
+ // pull
+ const o=[X(P[0]),Y(P[1])],e=[X(P[0]+S.d[0]),Y(P[1]+S.d[1])],no=id==='h'&&S.n>12;
+ x.strokeStyle=rgb(col.ink);x.lineWidth=2;if(no)x.setLineDash([4,4]);x.beginPath();x.moveTo(...o);x.lineTo(...e);x.stroke();x.setLineDash([]);
+ x.fillStyle=rgb(col.ink);x.beginPath();x.arc(...o,3.5,0,TAU);x.fill();
+ x.beginPath();x.arc(...e,9,0,TAU);x.fillStyle=rgb(no?col.bg:col.hot);x.fill();x.strokeStyle=rgb(no?col.hot:col.bg);x.lineWidth=2.5;x.stroke()}
+const fm=v=>v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2);
+$('bars').innerHTML=COST.concat(0).map((c,i)=>`<i style="height:${i>12?100:3+92*Math.log(c)/Math.log(COST[12])}%"></i>`).join('');
+$('ax').innerHTML=COST.concat(0).map((_,i)=>`<span>${i>12?'∞':i%3?'':i}</span>`).join('');
+function draw(){pend=false;const n=S.n,all=n>12,d=ab(S.d),g=holo();sheet('s',smooth);sheet('h',g);
+ [...$('bars').children].forEach((b,i)=>b.className=i===n?'on':'');
+ $('n').value=n;$('n').setAttribute('aria-valuetext',all?'the whole patch':n+' pins');$('no').textContent=all?'every point of it':n;
+ $('st').textContent='Only the dent moves. The patch and the rim stay put.';
+ let t,u;
+ if(all){$('ht').textContent='The handle will not follow you.';t='It cannot move at all';u='With the whole patch held still, the only holomorphic change is no change. The patch decides the function everywhere.'}
+ else{$('ht').textContent=d<1e-6?'Pull the handle to begin.':n?`The rim moves ${fm(COST[n]*d)} disc radii.`:'The whole sheet slides along.';
+  t=n?`Farthest move: ${fm(COST[n])} × your pull`:'Cheapest answer: slide everything';
+  u=n===0?'With nothing pinned, the change that moves points least is a rigid slide. Even now there is no local dent.':`The ${n===1?'pinned point stays':'pinned points stay'} put, but the sheet still moves everywhere else, and every rim point moves the full amount.`+(n>5?' Much of the sheet has now been thrown out of view.':' Add pins to hold the patch better.')}
+ if($('vb').textContent!==t)$('vb').textContent=t;$('vt').textContent=u}
+function req(){if(!pend){pend=true;requestAnimationFrame(draw)}}
+function pull(x,y){const r=Math.hypot(x,y),k=r>.45?.45/r:1;S.d=[x*k,y*k];req()}
+for(const id of['s','h']){const c=$(id);let off=null;
+ const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*2*V-V-P[0],V-(e.clientY-r.top)/r.height*2*V]};
+ const near=e=>{const p=pt(e);return Math.hypot(p[0]-S.d[0],p[1]-S.d[1])*c.clientWidth/(2*V)<44};
+ c.addEventListener('touchstart',e=>{if(near(e.touches[0]))e.preventDefault()},{passive:false});
+ c.addEventListener('pointerdown',e=>{if(!near(e))return;const p=pt(e);off=[S.d[0]-p[0],S.d[1]-p[1]];c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(off){const p=pt(e);pull(p[0]+off[0],p[1]+off[1])}});
+ for(const k of['pointerup','pointercancel'])c.addEventListener(k,()=>off=null);
+ c.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();pull(S.d[0]+d[0]*.03,S.d[1]+d[1]*.03)}})}
+$('n').addEventListener('input',e=>{S.n=+e.target.value;req()});
+
+// second picture
+const W=2.2,G=360,POLE=[[1,.7],[-1.1,.35],[.05,-1.15]],ZERO=[[.55,-.35],[-.35,1.1]],SEED=[-.1,-.1,.13],pic=document.createElement('canvas');pic.width=pic.height=G;
+{const x=pic.getContext('2d'),im=x.createImageData(G,G);
+ for(let j=0;j<G;j++)for(let i=0;i<G;i++){const z=[(i+.5)/G*2*W-W,W-(j+.5)/G*2*W];let f=[1.2,0];for(const a of ZERO)f=mul(f,[z[0]-a[0],z[1]-a[1]]);for(const a of POLE)f=div(f,[z[0]-a[0],z[1]-a[1]]);
+  const m=Math.log2(ab(f)+1e-9),h=(Math.atan2(f[1],f[0])/TAU+1)%1*6,l=.2+.62/(1+Math.exp(-.9*m))+.07*(m-Math.floor(m)),s=.8*Math.min(l,1-l),k=(j*G+i)*4;
+  [0,4,2].forEach((o,q)=>{const t=(h+o)%6;im.data[k+q]=255*(l+s*Math.max(-1,Math.min(1,Math.abs(t-3)-1)))});im.data[k+3]=255}
+ x.putImageData(im,0,0)}
+const rad=z=>Math.min(...POLE.map(p=>Math.hypot(z[0]-p[0],z[1]-p[1])));
+const known=(z,D)=>D.some(d=>Math.hypot(z[0]-d[0],z[1]-d[1])<d[2]);
+const cells=[];for(let i=0;i<60;i++)for(let j=0;j<60;j++)cells.push([(i+.5)/30*W-W,(j+.5)/30*W-W]);
+const discs=()=>[SEED,...S.discs];let msg='';
+function reveal(){const[x,w]=fit($('r')),X=u=>(u+W)*w/(2*W),Y=v=>(W-v)*w/(2*W),D=discs(),k=w/(2*W);
+ x.save();x.beginPath();for(const d of D){x.moveTo(X(d[0])+d[2]*k,Y(d[1]));x.arc(X(d[0]),Y(d[1]),d[2]*k,0,TAU)}x.clip();x.drawImage(pic,0,0,w,w);x.restore();
+ D.forEach((d,i)=>{const l=i===D.length-1;x.strokeStyle=l?rgb(col.ink):'rgba(0,0,0,.35)';x.lineWidth=l?2:1;x.beginPath();x.arc(X(d[0]),Y(d[1]),d[2]*k,0,TAU);x.stroke();x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=1.5;x.beginPath();x.arc(X(d[0]),Y(d[1]),i?3.5:2,0,TAU);x.fill();x.stroke()});
+ x.font='600 14px Inter,sans-serif';x.strokeStyle=rgb(col.bg);x.fillStyle=rgb(col.ink);
+ for(const p of POLE){const a=X(p[0]),b=Y(p[1]);for(const s of[5,2]){x.lineWidth=s;x.strokeStyle=rgb(s>2?col.bg:col.ink);x.beginPath();x.moveTo(a-5,b-5);x.lineTo(a+5,b+5);x.moveTo(a+5,b-5);x.lineTo(a-5,b+5);x.stroke()}x.lineWidth=4;x.strokeStyle=rgb(col.bg);x.strokeText('pole',a+10,b+5);x.fillText('pole',a+10,b+5)}
+ const n=S.discs.length,f=cells.filter(z=>known(z,D)).length/cells.length*100;
+ $('rp').textContent=`${f<1?'Under 1':Math.min(99,Math.floor(f))}% of this view is settled`;
+ $('rt').textContent=msg||(n?`${n} Taylor ${n===1?'disc':'discs'} so far. No new information was added.`:'So far you know only the speck.');$('un').disabled=$('rs').disabled=!n}
+function addDisc(z){if(known(z,discs())){msg='';S.discs.push([z[0],z[1],rad(z)])}else msg='That point is still blank, so there is no Taylor series there yet. Tap inside the colour.';reveal()}
+$('r').addEventListener('click',e=>{const r=$('r').getBoundingClientRect();addDisc([(e.clientX-r.left)/r.width*2*W-W,W-(e.clientY-r.top)/r.height*2*W])});
+$('nx').addEventListener('click',()=>{const D=discs(),blank=cells.filter(z=>!known(z,D));let best=null,m=0;for(const z of[SEED,...cells.filter((_,i)=>i%2===0)]){if(!known(z,D))continue;const r=rad(z),c=blank.filter(b=>Math.hypot(b[0]-z[0],b[1]-z[1])<r).length;if(c>m){m=c;best=z}}
+ if(best)addDisc(best);else{msg='All that is left is tiny gaps around the poles, where the function has no value.';reveal()}});
+$('un').addEventListener('click',()=>{S.discs.pop();msg='';reveal()});$('rs').addEventListener('click',()=>{S.discs=[];msg='';reveal()});
+
+const re=()=>{colours();req();reveal()};
+const ro=new ResizeObserver(()=>{req();reveal()});
+const mo=new MutationObserver(re);
+const start=d=>{if(d&&Array.isArray(d.d)&&Array.isArray(d.discs))S={...S,...d};re();for(const i of['s','h','r'])ro.observe($(i));mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',re)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body>
+</html>

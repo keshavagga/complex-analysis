@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cauchy–Riemann equations</title>
+<meta name="claude:search" content="An interactive picture of the Cauchy–Riemann equations. Step away from a point z₀ in every direction and watch the difference quotients trace a loop: it shrinks to one point when the equations hold and to a circle when they fail. A third panel shows level curves of u and v with their gradients. Eight functions, a slider that adds a multiple of z̄, and live partial derivatives.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf8);--muted:light-dark(#4a5170,#a3acd0);--strip:light-dark(#1240e0,#1838c8);--zone:light-dark(#eef2ff,#121a35);--line:light-dark(#c9d3f5,#2b3766);--grid:light-dark(#d3dcf9,#212c5a);--good:light-dark(#00713f,#3fd18a);--bad:light-dark(#c2261c,#ff8a7a);
+--u:light-dark(#0a4fe8,#7ea6ff);--v:light-dark(#a85c00,#ffb347);--dx:light-dark(#007a45,#3fd18a);--dy:light-dark(#b0128a,#ff85d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1400px;margin:0 auto}
+.strip{background:var(--strip);color:#fff;padding-block:16px}
+.home{color:#dfe6ff;font-size:14px;text-decoration:none;display:inline-block;margin-bottom:6px}
+.home:hover,.home:focus-visible{text-decoration:underline}
+.strip h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}
+.strip p{margin:6px 0 0;max-width:76ch;color:#dfe6ff}
+.pick{display:flex;flex-wrap:wrap;gap:10px 28px;padding-top:16px}
+.pick b{display:block;font-size:14px;font-weight:400;color:var(--muted);margin-bottom:4px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--strip)}
+button[aria-pressed=true]{background:var(--strip);border-color:var(--strip);color:#fff}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
+.figs{display:grid;gap:16px 20px;grid-template-columns:repeat(3,minmax(0,1fr));padding-top:16px;align-items:start}
+figure{margin:0}
+figcaption{font-weight:600;font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between;gap:0 8px;flex-wrap:wrap}
+figcaption span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.sq{position:relative;aspect-ratio:1;border:1px solid var(--line);background:var(--zone)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.drag{touch-action:none;cursor:crosshair}
+.ctl{display:grid;gap:16px 20px;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:16px;align-items:stretch}
+.box{background:var(--zone);border:1px solid var(--line);padding:14px}
+.box h2{font-size:18px;margin-bottom:6px}
+.box p{margin:8px 0 0}
+.rng{display:grid;grid-template-columns:7.6em minmax(0,1fr) 3.4em;align-items:center;gap:8px;min-height:40px}
+.rng input{width:100%;margin:0;accent-color:var(--strip);height:32px}
+.rng output{font-variant-numeric:tabular-nums;text-align:right}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.eq{display:grid;grid-template-columns:1fr auto 1fr;gap:6px 10px;align-items:center;font-variant-numeric:tabular-nums;text-align:center}
+.eq div{background:var(--bg);border:1px solid var(--line);padding:6px 4px}
+.eq small{display:block;font-size:14px;line-height:1.3;color:var(--muted)}
+.eq b{font-size:19px;line-height:1.3}
+.eq i{font:600 26px "Space Grotesk",Inter,sans-serif}
+.big{font-family:"Space Grotesk",Inter,sans-serif;font-size:21px;font-weight:600;display:block;line-height:1.2;margin-bottom:4px}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.nw{white-space:nowrap}sub,sup{line-height:0}.cu{color:var(--u)}.cv{color:var(--v)}.cx{color:var(--dx)}.cy{color:var(--dy)}
+.notes{padding-block:4px 36px}
+.notes h2{font-size:22px;margin:8px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19em),1fr));gap:14px 28px}
+.cols p{margin:0;max-width:68ch}
+.cols button{margin-top:6px}
+@media(max-width:1000px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs figure:nth-child(3){grid-row:2;grid-column:1}.ctl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.figs,.ctl{grid-template-columns:minmax(0,1fr)}.sq{max-width:min(100%,42svh);margin:0 auto}.figs figure:nth-child(3){grid-row:auto}}
+@media(max-width:1000px){.wrap{display:grid}.figs,.ctl{display:contents}.wrap{gap:16px 20px;grid-template-columns:repeat(2,minmax(0,1fr));padding-block:16px}.f1{order:1}.f2{order:2}.c1{order:3}.c2{order:4}.f3{order:5}.c3{order:6}}
+@media(max-width:600px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="strip band"><div class="in">
+  <a class="home" href="index.html">Seeing complex analysis: all pages</a>
+  <h1>Cauchy–Riemann: every direction must give the same derivative</h1>
+  <p>Step away from z₀ by h in some direction and divide the change in f by the step. Drag z₀, sweep the direction, then shrink h. Do the answers close up to one point?</p>
+</div></header>
+<main class="band"><div class="in">
+  <div class="pick">
+    <div><b>Holomorphic</b><div class="seg" id="fh"></div></div>
+    <div><b>Not holomorphic</b><div class="seg" id="fn"></div></div>
+  </div>
+  <div class="wrap">
+  <div class="figs">
+    <figure class="f1"><figcaption>Step from z₀ <span id="zval"></span></figcaption>
+      <div class="sq"><canvas id="a" class="drag" tabindex="0" aria-label="The z-plane. Drag to move z0, or drag the end of the black arrow to choose the step. Arrow keys nudge z0."></canvas></div></figure>
+    <figure class="f2"><figcaption>Change in f ÷ step <span id="qval"></span></figcaption>
+      <div class="sq"><canvas id="b" aria-label="The difference quotient for every direction, drawn as a loop"></canvas></div></figure>
+    <figure class="f3"><figcaption><span><b class="cu">u = Re f</b> and <b class="cv">v = Im f</b>, level curves</span></figcaption>
+      <div class="sq"><canvas id="c" class="drag" tabindex="0" aria-label="Level curves of u and v with their gradients at z0. Drag to move z0."></canvas></div></figure>
+  </div>
+  <div class="ctl">
+    <div class="box c1">
+      <h2>The step</h2>
+      <div class="rng"><label for="th">Direction</label><input type="range" id="th" min="0" max="360" step="1"><output id="tho"></output></div>
+      <div class="rng"><label for="h">Step size h</label><input type="range" id="h" min="0" max="100" step="0.5"><output id="ho"></output></div>
+      <div class="rng"><label for="ep">Add ε·z̄ to f</label><input type="range" id="ep" min="0" max="1" step="0.01"><output id="epo"></output></div>
+      <div class="row"><button type="button" id="sweep" aria-pressed="false">Sweep direction</button><button type="button" id="shrink">Shrink h</button></div>
+    </div>
+    <div class="box c2" id="verd"><h2>As h → 0</h2><div id="verdict"></div></div>
+    <div class="box c3">
+      <h2>The two equations at z₀</h2>
+      <div class="eq">
+        <div><small>∂u/∂x</small><b id="ux"></b></div><i id="e1"></i><div><small>∂v/∂y</small><b id="vy"></b></div>
+        <div><small>∂u/∂y</small><b id="uy"></b></div><i id="e2"></i><div><small>−∂v/∂x</small><b id="vx"></b></div>
+      </div>
+      <p id="grad"></p>
+    </div>
+  </div>
+  </div>
+</div></main>
+<section class="band notes"><div class="in">
+  <h2>What the picture proves</h2>
+  <div class="cols">
+    <p><strong>Two directions give the equations.</strong> Step <span class="cx">along x</span> and the quotient tends to u<sub>x</sub> + i v<sub>x</sub>. Step <span class="cy">along y</span>, dividing by ih, and it tends to v<sub>y</sub> − i u<sub>y</sub>. A derivative needs these to be equal. Compare real and imaginary parts: <span class="nw">u<sub>x</sub> = v<sub>y</sub></span> and <span class="nw">u<sub>y</sub> = −v<sub>x</sub></span>.</p>
+    <p><strong>All the others then follow.</strong> If u and v are differentiable at z₀, the limit in direction θ is ∂f/∂z + e<sup>−2iθ</sup> ∂f/∂z̄. That is a circle of radius <span class="nw">|∂f/∂z̄|</span>, with the x and y answers at opposite ends of a diameter. If those two agree, the whole circle is a point.</p>
+    <p><strong>The gradient version.</strong> The equations say ∇v is ∇u turned a quarter turn anticlockwise. So where f′ ≠ 0 the level curves of u and v cross at right angles, and equal steps in u and v cut the plane into small near-squares.</p>
+    <p><strong>True at one point only.</strong> For |z|² the equations hold at 0 and nowhere else. It is differentiable at 0 but not holomorphic there, because holomorphic needs a whole neighbourhood.<br><button type="button" data-go="abs">Show |z|² at 0</button></p>
+    <p><strong>The equations alone are not enough.</strong> For √|xy| all four partials are 0 at the origin, so both equations hold. Yet the diagonal directions disagree at every h, and the loop never shrinks. The function is not real-differentiable at 0.<br><button type="button" data-go="rt">Show √|xy| at 0</button></p>
+  </div>
+</div></section>
+<script>
+{
+const $=i=>document.getElementById(i),R=2,TAU=2*Math.PI,HM=0.8;
+// f gives [u,v]; d gives [ux,uy,vx,vy]; sp is the level-curve spacing
+const FN=[
+ {k:'sq',n:'z²',h:1,z:[.9,.6],sp:.5,f:(x,y)=>[x*x-y*y,2*x*y],d:(x,y)=>[2*x,-2*y,2*y,2*x]},
+ {k:'exp',n:'eᶻ',h:1,z:[.3,.7],sp:.5,f:(x,y)=>{const e=Math.exp(x);return[e*Math.cos(y),e*Math.sin(y)]},d:(x,y)=>{const e=Math.exp(x),c=e*Math.cos(y),s=e*Math.sin(y);return[c,-s,s,c]}},
+ {k:'sin',n:'sin z',h:1,z:[.7,.6],sp:.4,f:(x,y)=>[Math.sin(x)*Math.cosh(y),Math.cos(x)*Math.sinh(y)],d:(x,y)=>{const a=Math.cos(x)*Math.cosh(y),b=Math.sin(x)*Math.sinh(y);return[a,b,-b,a]}},
+ {k:'inv',n:'1/z',h:1,z:[.9,.7],sp:.25,f:(x,y)=>{const r=x*x+y*y;return[x/r,-y/r]},d:(x,y)=>{const q=(x*x+y*y)**2,a=(y*y-x*x)/q,b=2*x*y/q;return[a,-b,b,a]}},
+ {k:'conj',n:'z̄',z:[.8,.6],sp:.5,f:(x,y)=>[x,-y],d:()=>[1,0,0,-1]},
+ {k:'re',n:'Re z',z:[.8,.6],sp:.5,f:x=>[x,0],d:()=>[1,0,0,0]},
+ {k:'abs',n:'|z|²',z:[.8,.6],sp:.5,f:(x,y)=>[x*x+y*y,0],d:(x,y)=>[2*x,2*y,0,0]},
+ {k:'rt',n:'√|xy|',z:[0,0],sp:.2,f:(x,y)=>[Math.sqrt(Math.abs(x*y)),0],d:(x,y)=>{
+   if(x===0&&y===0)return[0,0,0,0];if(x===0||y===0)return null;
+   const s=Math.sqrt(Math.abs(x*y));return[s/(2*x),s/(2*y),0,0]}}];
+let S={fi:0,z:[.9,.6],th:40,hs:12,ep:0},sweep=false,raf=0,shr=null,last=0,pend=false,C={},K={};
+const cur=()=>FN[S.fi];
+const F=(x,y)=>{const w=cur().f(x,y);return[w[0]+S.ep*x,w[1]-S.ep*y]};
+const D=(x,y)=>{const d=cur().d(x,y);return d&&[d[0]+S.ep,d[1],d[2],d[3]-S.ep]};
+const hmax=()=>cur().k==='inv'?Math.min(HM,.55*Math.hypot(...S.z)):HM;
+const hh=()=>hmax()*10**(-2.5*S.hs/100);
+function Q(t,h){const c=Math.cos(t),s=Math.sin(t),a=F(S.z[0],S.z[1]),b=F(S.z[0]+h*c,S.z[1]+h*s),p=(b[0]-a[0])/h,q=(b[1]-a[1])/h;return[p*c+q*s,q*c-p*s]}
+
+function fit(id){const c=$(id),d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight,x=c.getContext('2d');
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ x.setTransform(d,0,0,d,0,0);x.fillStyle=K.zone;x.fillRect(0,0,w,h);x.lineJoin='round';return[x,w,h]}
+function colours(){const e=document.createElement('i');document.body.append(e);for(const k of['ink','muted','zone','grid','strip','u','v','dx','dy','bad']){e.style.color=`var(--${k})`;K[k]=getComputedStyle(e).color}e.remove()}
+function seg(x,p,c,w,dash){x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.strokeStyle=c;x.lineWidth=w;x.setLineDash(dash||[]);x.stroke();x.setLineDash([])}
+function arrow(x,p,q,c,w=3,dash){const L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<3)return;const a=Math.atan2(q[1]-p[1],q[0]-p[0]),k=Math.min(12,L*.5),e=[q[0]-k*.7*Math.cos(a),q[1]-k*.7*Math.sin(a)];
+ seg(x,[p,e],c,w,dash);x.fillStyle=c;x.beginPath();x.moveTo(q[0],q[1]);for(const s of[-.45,.45])x.lineTo(q[0]-k*Math.cos(a+s),q[1]-k*Math.sin(a+s));x.closePath();x.fill()}
+function dot(x,p,c,r=6){x.beginPath();x.arc(p[0],p[1],r,0,TAU);x.fillStyle=c;x.fill();x.lineWidth=2;x.strokeStyle=K.zone;x.stroke()}
+function text(x,t,X,Y,c,W){x.font='600 14px Inter,system-ui,sans-serif';x.textBaseline='middle';x.textAlign='left';const w=x.measureText(t).width;X=Math.max(6,Math.min(W-w-6,X));Y=Math.max(12,Math.min(W-12,Y));x.lineWidth=5;x.strokeStyle=K.zone;x.strokeText(t,X,Y);x.fillStyle=c;x.fillText(t,X,Y)}
+// label placed beyond the end q of a ray from p
+function tag(x,t,p,q,c,W){const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,a=(q[0]-p[0])/L,b=(q[1]-p[1])/L;x.font='600 14px Inter,system-ui,sans-serif';const w=x.measureText(t).width,X=q[0]+a*(10+w/2)-w/2,out=X<6||X+w>W-6;text(x,t,X,q[1]+b*16+(out&&Math.abs(b)<.8?(b>0?1:-1)*(20-Math.abs(b)*8):0),c,W)}
+
+function drawA(){const[x,W]=fit('a'),P=(a,b)=>[(a+R)/(2*R)*W,(R-b)/(2*R)*W],h=hh(),o=P(...S.z),px=h/(2*R)*W,L=Math.max(px,30),big=px<30;
+ for(let i=-2;i<=2;i++){seg(x,[P(i,-R),P(i,R)],i?K.grid:K.muted,1);seg(x,[P(-R,i),P(R,i)],i?K.grid:K.muted,1)}
+ x.font='13px Inter,system-ui,sans-serif';x.fillStyle=K.muted;x.textBaseline='alphabetic';x.textAlign='left';x.fillText('1',P(1,0)[0]+4,P(0,0)[1]+15);x.fillText('i',P(0,1)[0]+5,P(0,1)[1]-4);
+ if(cur().k==='inv'){const p=P(0,0);seg(x,[[p[0]-7,p[1]-7],[p[0]+7,p[1]+7]],K.bad,3);seg(x,[[p[0]+7,p[1]-7],[p[0]-7,p[1]+7]],K.bad,3)}
+ x.beginPath();x.arc(o[0],o[1],L,0,TAU);x.strokeStyle=K.u;x.lineWidth=2;x.setLineDash(big?[4,4]:[]);x.stroke();x.setLineDash([]);
+ const t=S.th*Math.PI/180,ex=[o[0]+L,o[1]],ey=[o[0],o[1]-L],e=[o[0]+L*Math.cos(t),o[1]-L*Math.sin(t)];
+ arrow(x,o,ex,K.dx);arrow(x,o,ey,K.dy);arrow(x,o,e,K.ink,3.5);C.end=e;C.o=o;C.big=big;
+ dot(x,o,K.strip);tag(x,'x',o,ex,K.dx,W);tag(x,'iy',o,ey,K.dy,W);text(x,'z₀',o[0]-24,o[1]+15,K.ink,W);
+ if(big)text(x,'arrows drawn larger than h',8,W-14,K.muted,W)}
+
+function drawB(d){const[x,W]=fit('b'),N=240,H=hmax(),h=hh();
+ let c;if(d)c=[(d[0]+d[3])/2,(d[2]-d[1])/2];else c=[0,0];
+ let m=.55;for(let i=0;i<72;i++){const q=Q(i*TAU/72,H);m=Math.max(m,Math.hypot(q[0]-c[0],q[1]-c[1]))}
+ const fb=d?Math.hypot(d[0]-d[3],d[2]+d[1])/2:0,w=1.22*Math.max(m,fb),P=q=>[W/2+(q[0]-c[0])/w*W/2,W/2-(q[1]-c[1])/w*W/2];
+ const raw=w/2.2,e=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].find(k=>k*e>=raw)*e,fm=v=>(v<0?'−':'')+String(+Math.abs(v).toFixed(4));
+ x.font='13px Inter,system-ui,sans-serif';x.textBaseline='alphabetic';x.textAlign='left';
+ for(let i=Math.ceil((c[0]-w)/st);i*st<=c[0]+w;i++){const X=P([i*st,0])[0];seg(x,[[X,0],[X,W]],i?K.grid:K.muted,1);x.fillStyle=K.muted;if(X<W-34)x.fillText(fm(i*st),X+4,W-6)}
+ for(let i=Math.ceil((c[1]-w)/st);i*st<=c[1]+w;i++){const Y=P([0,i*st])[1];seg(x,[[0,Y],[W,Y]],i?K.grid:K.muted,1);x.fillStyle=K.muted;if(Y>16&&Y<W-24)x.fillText(fm(i*st)+(i?'i':''),4,Y-4)}
+ if(d&&fb>1e-9){x.beginPath();x.arc(W/2,W/2,fb/w*W/2,0,TAU);x.setLineDash([6,5]);x.lineWidth=2;x.strokeStyle=K.muted;x.stroke();x.setLineDash([])}
+ const p=[];let sp=0;for(let i=0;i<=N;i++){const q=P(Q(i*TAU/N,h));p.push(q);sp=Math.max(sp,Math.hypot(q[0]-W/2,q[1]-W/2))}
+ seg(x,p,K.u,3);const qx=P(Q(0,h)),qy=P(Q(TAU/4,h)),qt=P(Q(S.th*Math.PI/180,h)),o=[W/2,W/2];
+ if(sp<13&&d){dot(x,o,K.strip,8);text(x,'one point: f′(z₀)',W/2+14,W/2-18,K.ink,W)}
+ else{const same=Math.hypot(qx[0]-qy[0],qx[1]-qy[1])<16;dot(x,qx,K.dx,7);dot(x,qy,K.dy,same?4:7);dot(x,qt,K.ink,6);
+  if(same)text(x,'along x and along y',qx[0]+14,qx[1]+18,K.ink,W);else{tag(x,'along x',o,qx,K.dx,W);tag(x,'along y',o,qy,K.dy,W)}}
+ const q=Q(S.th*Math.PI/180,h);$('qval').textContent=cx(q[0],q[1])}
+
+const G=96;
+function field(){const key=S.fi+'/'+S.ep;if(C.key===key)return;C.key=key;C.g=[new Float64Array((G+1)**2),new Float64Array((G+1)**2)];
+ for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){const w=F(-R+2*R*i/G+1e-9,-R+2*R*j/G+1e-9);C.g[0][j*(G+1)+i]=w[0];C.g[1][j*(G+1)+i]=w[1]}}
+function contour(x,W,g,lv){const s=W/G,n=G+1;x.beginPath();
+ for(let j=0;j<G;j++)for(let i=0;i<G;i++){
+  if(cur().k==='inv'&&Math.hypot(i-G/2+.5,j-G/2+.5)<G*.065)continue;
+  const v=[g[j*n+i],g[j*n+i+1],g[(j+1)*n+i+1],g[(j+1)*n+i]],lo=Math.min(...v),hi=Math.max(...v);
+  for(const l of lv(lo,hi)){const p=[];for(let k=0;k<4;k++){const a=v[k],b=v[(k+1)%4];if((a>=l)===(b>=l))continue;const t=(l-a)/(b-a);
+    p.push(k===0?[i+t,j]:k===1?[i+1,j+t]:k===2?[i+1-t,j+1]:[i,j+1-t])}
+   for(let k=0;k+1<p.length;k+=2){x.moveTo(p[k][0]*s,W-p[k][1]*s);x.lineTo(p[k+1][0]*s,W-p[k+1][1]*s)}}}
+ x.stroke()}
+function drawC(d){field();const[x,W]=fit('c'),sp=cur().sp,o=[(S.z[0]+R)/(2*R)*W,(R-S.z[1])/(2*R)*W],w=F(...S.z);
+ const all=(lo,hi)=>{const r=[];for(let k=Math.ceil(lo/sp);k*sp<=hi&&r.length<12;k++)r.push(k*sp+1e-7);return r};
+ [['u',0],['v',1]].forEach(([k,i])=>{x.strokeStyle=K[k];x.globalAlpha=.5;x.lineWidth=1.2;contour(x,W,C.g[i],all)});
+ x.globalAlpha=1;
+ if(d)[['u',0],['v',1]].forEach(([k,i])=>{if(Math.hypot(d[2*i],d[2*i+1])<1e-9)return;x.strokeStyle=K[k];x.lineWidth=3;contour(x,W,C.g[i],(lo,hi)=>w[i]>=lo&&w[i]<=hi?[w[i]]:[])});
+ if(cur().k==='inv'){x.beginPath();x.arc(W/2,W/2,W*.075,0,TAU);x.fillStyle=K.zone;x.fill();x.strokeStyle=K.muted;x.lineWidth=1;x.stroke()}
+ if(d){const nu=Math.hypot(d[0],d[1]),nv=Math.hypot(d[2],d[3]),m=Math.max(nu,nv);
+  if(m>1e-9){const k=W*.21/m,e=(a,b)=>[o[0]+a*k,o[1]-b*k],gu=e(d[0],d[1]),gv=e(d[2],d[3]),tu=e(-d[1],d[0]),ok=Math.hypot(tu[0]-gv[0],tu[1]-gv[1])<3;
+   if(nu>1e-9&&!ok){arrow(x,o,tu,K.ink,2,[5,4]);tag(x,'∇u turned 90°',o,tu,K.ink,W)}
+   arrow(x,o,gu,K.u,4);arrow(x,o,gv,K.v,4);if(nu>1e-9)tag(x,'∇u',o,gu,K.u,W);if(nv/m>.05)tag(x,'∇v',o,gv,K.v,W)}}
+ dot(x,o,K.strip)}
+
+const n3=v=>{const a=Math.abs(v)<5e-4?0:v;return(a<0?'−':'')+Math.abs(a).toFixed(3)},n2=v=>{const a=Math.abs(v)<5e-3?0:v;return(a<0?'−':'')+Math.abs(a).toFixed(2)};
+const cx=(a,b)=>`${n2(a)} ${b<-5e-3?'−':'+'} ${n2(Math.abs(b))}i`;
+let vh='';
+function read(d){$('zval').textContent='z₀ = '+cx(...S.z);const h=hh();
+ $('tho').textContent=Math.round(S.th)+'°';$('ho').textContent=h<.01?h.toFixed(4):h.toFixed(3);$('epo').textContent=S.ep.toFixed(2);
+ for(const[i,v]of[['th',S.th],['h',S.hs],['ep',S.ep]])if(document.activeElement!==$(i)||+$(i).value!==v)$(i).value=v;
+ const at0=S.z[0]===0&&S.z[1]===0,k=cur().k;let t,g='';
+ if(!d){for(const i of['ux','uy','vx','vy'])$(i).textContent='–';$('e1').textContent=$('e2').textContent='?';
+  t='<span class="big bad">A partial derivative is missing</span>On the axes away from 0, √|xy| has a sharp crease, so one of the partials does not exist and there is nothing to compare.'}
+ else{const[a,b,c,e]=d;$('ux').textContent=n3(a);$('vy').textContent=n3(e);$('uy').textContent=n3(b);$('vx').textContent=n3(-c);
+  const q1=Math.abs(a-e)<1e-9,q2=Math.abs(b+c)<1e-9,ok=q1&&q2,fb=Math.hypot(a-e,b+c)/2;
+  for(const[i,q]of[['e1',q1],['e2',q2]]){$(i).textContent=q?'=':'≠';$(i).className=q?'good':'bad'}
+  if(!ok){t=`<span class="big bad">The equations fail</span>The loop settles on the dashed circle of radius <span class="nw">|∂f/∂z̄| = ${n3(fb)}</span>, not on a point. The limit depends on the direction, so f′(z₀) does not exist.`;g='∇v is not ∇u turned by a quarter turn (dashed arrow).'}
+  else if(k==='rt'){t='<span class="big bad">The equations hold, but f′(0) does not exist</span>Along x and along y the quotient is 0. In other directions it is not, however small h is.';g='All four partials are 0, so there are no gradient arrows to compare.'}
+  else{t=`<span class="big good">The equations hold</span>The loop closes up to the single point <span class="nw">f′(z₀) = ${cx(a,c)}</span>. Every direction agrees.`;
+   if(k==='abs')t+=' Move z₀ and the equations fail, so f is not holomorphic even here.';
+   g=Math.hypot(a,c)<1e-9?'Here f′(z₀) = 0, so both gradients vanish and the right-angle picture says nothing.':'∇v is ∇u turned by 90° anticlockwise, with the same length.'}}
+ if(t!==vh){vh=t;$('verdict').innerHTML=t}$('grad').textContent=g}
+function draw(){pend=false;const d=D(...S.z);drawA();drawB(d);drawC(d);read(d)}
+function req(){if(!pend){pend=true;requestAnimationFrame(draw)}}
+
+function put(x,y){const q=v=>Math.max(-1.9,Math.min(1.9,v));x=q(x);y=q(y);const r=Math.hypot(x,y);
+ if(cur().k==='inv'){if(r<.4){const a=r?Math.atan2(y,x):0;x=.4*Math.cos(a);y=.4*Math.sin(a)}}else if(r<.07)x=y=0;S.z=[x,y];req()}
+function pick(i){S.fi=i;S.ep=0;document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.f===i)))}
+function stopShrink(){shr=null}
+function tick(now){raf=0;const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(sweep)S.th=(S.th+dt*70)%360;
+ if(shr){shr.t+=dt/3;const u=Math.min(1,shr.t);S.hs=shr.a+(100-shr.a)*u;if(u===1)shr=null}
+ draw();if(sweep||shr)raf=requestAnimationFrame(tick)}
+function run(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
+function setSweep(v){sweep=v;$('sweep').setAttribute('aria-pressed',String(v));if(v)run()}
+for(const id of['a','c']){const c=$(id);let m='';
+ const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*2*R-R,R-(e.clientY-r.top)/r.height*2*R]};
+ const mv=e=>{const p=at(e);if(m==='z')put(...p);else if(m==='s'){const a=p[0]-S.z[0],b=p[1]-S.z[1],r=Math.hypot(a,b);S.th=(Math.atan2(b,a)*180/Math.PI+360)%360;
+   if(!C.big||r*c.clientWidth/(2*R)>34)S.hs=Math.max(0,Math.min(100,-40*Math.log10(Math.max(r,.004)/hmax())));req()}};
+ c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);const r=c.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;
+  const ds=id==='a'?Math.hypot(X-C.end[0],Y-C.end[1]):1e9,dz=Math.hypot(X-C.o[0],Y-C.o[1]);m=ds<24&&ds<dz?'s':'z';stopShrink();if(m==='s')setSweep(false);mv(e)});
+ c.addEventListener('pointermove',e=>m&&mv(e));for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>m='');
+ c.addEventListener('keydown',e=>{const k=e.shiftKey?.25:.1,d={ArrowLeft:[-k,0],ArrowRight:[k,0],ArrowUp:[0,k],ArrowDown:[0,-k]}[e.key];if(d){e.preventDefault();put(S.z[0]+d[0],S.z[1]+d[1])}})}
+$('th').addEventListener('input',e=>{setSweep(false);S.th=+e.target.value;req()});
+$('h').addEventListener('input',e=>{stopShrink();S.hs=+e.target.value;req()});
+$('ep').addEventListener('input',e=>{S.ep=+e.target.value;req()});
+$('sweep').addEventListener('click',()=>setSweep(!sweep));
+$('shrink').addEventListener('click',()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches){S.hs=100;req();return}if(S.hs>70)S.hs=0;shr={a:S.hs,t:0};run()});
+const btn=(f,i)=>`<button type="button" data-f="${i}" aria-pressed="false">${f.n}</button>`;
+$('fh').innerHTML=FN.map((f,i)=>f.h?btn(f,i):'').join('');$('fn').innerHTML=FN.map((f,i)=>f.h?'':btn(f,i)).join('');
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{stopShrink();pick(+b.dataset.f);S.z=[...cur().z];S.hs=12;req()}));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{stopShrink();pick(FN.findIndex(f=>f.k===b.dataset.go));S.z=[0,0];S.hs=12;req();document.querySelector('.f1').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}));
+const re=()=>{colours();req()};
+const ro=new ResizeObserver(req);for(const i of['a','b','c'])ro.observe($(i));
+const mo=new MutationObserver(re);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',re);
+const start=d=>{if(d&&d.z&&FN[d.fi])S={...S,...d};const e=S.ep;pick(S.fi);S.ep=e;colours();req()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body>
+</html>

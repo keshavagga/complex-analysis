@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seeing Complex Analysis</title>
-<meta name="description" content="Eighteen interactive pages for a first course in complex analysis, from the derivative as a rotation and scaling to residues, Laurent series, analytic continuation, conformal maps, airfoils and Newton fractals.">
-<meta name="claude:search" content="A front page for eighteen interactive complex-analysis pages, grouped by topic: seeing functions, series and continuation, the geometry of holomorphic maps, integration and topology, and applications. Each card links to a page where a student drags something and watches a theorem happen.">
+<meta name="description" content="Twenty interactive pages for a first course in complex analysis, from the derivative as a rotation and scaling to residues, Laurent series, analytic continuation, conformal maps, airfoils and Newton fractals.">
+<meta name="claude:search" content="A front page for twenty interactive complex-analysis pages, grouped by topic: seeing functions, series and continuation, the geometry of holomorphic maps, integration and topology, and applications. Each card links to a page where a student drags something and watches a theorem happen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -38,12 +38,13 @@ a.card:focus-visible{outline:3px solid var(--strip);outline-offset:2px}
 .card p{margin:0}
 .card .t{color:var(--muted);font-size:14px;margin-top:8px}
 footer{color:var(--muted);font-size:14px;padding-block:32px}
+sub{line-height:0}
 </style>
 </head>
 <body>
 <header class="strip band">
   <h1>Seeing complex analysis</h1>
-  <p>Eighteen interactive pages for a first course. On each one you move something with the cursor and watch a theorem happen. Make a prediction before you drag.</p>
+  <p>Twenty interactive pages for a first course. On each one you move something with the cursor and watch a theorem happen. Make a prediction before you drag.</p>
   <nav class="toc" aria-label="Sections"><a href="#functions">Seeing functions</a><a href="#series">Series</a><a href="#geometry">Geometry</a><a href="#integration">Integration</a><a href="#applications">Applications</a></nav>
 </header>
 <main class="band">
@@ -61,12 +62,14 @@ footer{color:var(--muted);font-size:14px;padding-block:32px}
       <a class="card" href="radius-of-convergence.html"><h3>Radius of convergence</h3><p>Why the series for 1/(1+x²) fails past |x| = 1: the accurate region is a disc that stops at ±i.</p><p class="t">Taylor series, Cauchy–Hadamard</p></a>
       <a class="card" href="laurent-series.html"><h3>Laurent series in annuli</h3><p>One function, three Laurent series, each accurate in its own annulus between the poles.</p><p class="t">Laurent series, c₋₁ and residues</p></a>
       <a class="card" href="analytic-continuation.html"><h3>Analytic continuation by discs</h3><p>Walk a power series of √z or log z round 0, disc by disc, and come back on another branch.</p><p class="t">Function elements, Riemann surfaces</p></a>
+      <a class="card" href="rigidity.html"><h3>Holomorphic rigidity</h3><p>Pull one point while pins hold a patch still: a smooth sheet just dents, a holomorphic one must move everywhere.</p><p class="t">Identity theorem, Liouville’s theorem</p></a>
       <a class="card" href="root-tracker.html"><h3>Polynomial root tracker</h3><p>Move t and follow the roots of zⁿ − nz + t, zⁿ − t and (z − t)ⁿ; closed loops permute them.</p><p class="t">Monodromy, branch points</p></a>
     </div>
   </section>
   <section id="geometry">
     <h2>The geometry of holomorphic maps</h2>
     <div class="grid">
+      <a class="card" href="cauchy-riemann.html"><h3>Cauchy–Riemann equations</h3><p>Step away from z₀ in every direction and shrink the step: the answers close up to one point, or settle on a circle.</p><p class="t">Why uₓ = v<sub>y</sub> and u<sub>y</sub> = −vₓ, level curves, counterexamples</p></a>
       <a class="card" href="derivative-zoom.html"><h3>Derivative zoom</h3><p>Zoom in on a grid patch: holomorphic maps turn it into a rotated, scaled square; z̄ and x + 2iy do not.</p><p class="t">Cauchy–Riemann equations, critical points</p></a>
       <a class="card" href="grid-warper.html"><h3>Conformal grid warper</h3><p>Watch a square or polar grid bend under z², 1/z, eᶻ, sin z and Joukowski, with right angles intact.</p><p class="t">Conformality, where f′ = 0</p></a>
       <a class="card" href="mobius-sphere.html"><h3>Möbius maps on the sphere</h3><p>Drag where 0, 1 and ∞ go; circles stay circles, on the plane and on a turning Riemann sphere.</p><p class="t">PSL₂(ℂ), fixed points, the trace</p></a>
