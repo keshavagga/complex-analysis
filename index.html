@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seeing Complex Analysis</title>
-<meta name="description" content="Twenty interactive pages for a first course in complex analysis, from the derivative as a rotation and scaling to residues, Laurent series, analytic continuation, conformal maps, airfoils and Newton fractals.">
-<meta name="claude:search" content="A front page for twenty interactive complex-analysis pages, grouped by topic: seeing functions, series and continuation, the geometry of holomorphic maps, integration and topology, and applications. Each card links to a page where a student drags something and watches a theorem happen.">
+<meta name="description" content="Twenty-three interactive pages for a first course in complex analysis, from the derivative as a rotation and scaling to residues, Laurent series, analytic continuation, conformal maps, airfoils and Newton fractals.">
+<meta name="claude:search" content="A front page for twenty-three interactive complex-analysis pages, grouped by topic: seeing functions, series and continuation, the geometry of holomorphic maps, harmonic functions, integration and topology, and applications. Each card links to a page where a student drags something and watches a theorem happen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a course contents page for students
    IDEA the contents page of an engineering datasheet binder, sections with tabs of plates
-   PICTURE the grid of cards itself, grouped into five sections in course order
+   PICTURE the grid of cards itself, grouped into six sections in course order
    COLOUR white ground, black ink, cobalt strip and titles, pale cobalt cards
    TYPE Space Grotesk 600 for titles, Inter for text
    LAYOUT strip header, then one section per topic, cards in an auto-fit grid; stacks on phones */
@@ -44,8 +44,8 @@ sub{line-height:0}
 <body>
 <header class="strip band">
   <h1>Seeing complex analysis</h1>
-  <p>Twenty interactive pages for a first course. On each one you move something with the cursor and watch a theorem happen. Make a prediction before you drag.</p>
-  <nav class="toc" aria-label="Sections"><a href="#functions">Seeing functions</a><a href="#series">Series</a><a href="#geometry">Geometry</a><a href="#integration">Integration</a><a href="#applications">Applications</a></nav>
+  <p>Twenty-three interactive pages for a first course. On each one you move something with the cursor and watch a theorem happen. Make a prediction before you drag.</p>
+  <nav class="toc" aria-label="Sections"><a href="#functions">Seeing functions</a><a href="#series">Series</a><a href="#geometry">Geometry</a><a href="#harmonic">Harmonic functions</a><a href="#integration">Integration</a><a href="#applications">Applications</a></nav>
 </header>
 <main class="band">
   <section id="functions">
@@ -73,6 +73,14 @@ sub{line-height:0}
       <a class="card" href="derivative-zoom.html"><h3>Derivative zoom</h3><p>Zoom in on a grid patch: holomorphic maps turn it into a rotated, scaled square; z̄ and x + 2iy do not.</p><p class="t">Cauchy–Riemann equations, critical points</p></a>
       <a class="card" href="grid-warper.html"><h3>Conformal grid warper</h3><p>Watch a square or polar grid bend under z², 1/z, eᶻ, sin z and Joukowski, with right angles intact.</p><p class="t">Conformality, where f′ = 0</p></a>
       <a class="card" href="mobius-sphere.html"><h3>Möbius maps on the sphere</h3><p>Drag where 0, 1 and ∞ go; circles stay circles, on the plane and on a turning Riemann sphere.</p><p class="t">PSL₂(ℂ), fixed points, the trace</p></a>
+    </div>
+  </section>
+  <section id="harmonic">
+    <h2>Harmonic functions</h2>
+    <div class="grid">
+      <a class="card" href="harmonic-shadow.html"><h3>Harmonic functions as shadows</h3><p>Swing the arrow f(z) and watch its shadow trace the surface u; turn the ruler and u becomes v.</p><p class="t">Harmonic conjugates, why saddles</p></a>
+      <a class="card" href="harmonic-flow.html"><h3>The harmonic conjugate counts flow</h3><p>Drag two paths from A to B: the fluid crossing each is v(B) − v(A), until a hole or a bowl spoils it.</p><p class="t">Path independence, Δu = 0, arg z</p></a>
+      <a class="card" href="harmonic-circles.html"><h3>Holomorphic maps preserve harmonic functions</h3><p>Push a circle of beads through a map: z² and eᶻ keep the average equal to the centre, a stretch does not.</p><p class="t">Mean value property, Δ(h∘f) = |f′|² (Δh)∘f</p></a>
     </div>
   </section>
   <section id="integration">
